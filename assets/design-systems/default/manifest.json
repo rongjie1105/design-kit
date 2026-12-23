@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "default",
+  "displayName": "Design Kit · Default Design System",
+  "version": "1.0.0",
+  "designKitVersion": null,
+  "description": "通用工作区界面，提供浅色和深色主题及可离线运行的示例。",
+  "source": {
+    "type": "local",
+    "referenceCount": 8,
+    "originalScreenshotsIncluded": false,
+    "official": false,
+    "evidence": "references/observations.json"
+  },
+  "framework": {
+    "name": "react",
+    "language": "typescript"
+  },
+  "componentLibrary": {
+    "name": "shadcn/ui",
+    "installation": "source",
+    "style": "new-york",
+    "path": "showcase/src/components/ui",
+    "config": "showcase/components.json"
+  },
+  "assets": {
+    "entry": "DESIGN.md",
+    "tokens": "foundations/tokens.json",
+    "layout": "foundations/layout.md",
+    "typography": "foundations/typography.md",
+    "icons": "foundations/icons.md",
+    "components": "components/registry.json",
+    "componentGuidelines": "components/guidelines.md",
+    "patterns": "patterns/index.md",
+    "pagePatterns": "patterns/page-patterns.md",
+    "interactionPatterns": "patterns/interaction-patterns.md",
+    "references": "references/index.md",
+    "observations": "references/observations.json",
+    "review": "review/rules.json",
+    "checklist": "review/checklist.md",
+    "verification": "review/verification.md",
+    "overrides": "overrides/project.md",
+    "showcase": "showcase/package.json",
+    "readme": "README.md"
+  },
+  "theme": {
+    "source": "theme/globals.css",
+    "adapter": "theme/tailwind.css",
+    "target": "showcase/src/styles.css",
+    "generator": "scripts/theme.mjs",
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "default": "light",
+    "darkSelector": ".dark"
+  },
+  "dependencies": {
+    "lockfile": "showcase/package-lock.json",
+    "packageManager": "npm",
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "showcase": {
+    "cwd": "showcase",
+    "offline": "showcase/dist/index.html",
+    "install": "npm ci",
+    "dev": "npm run dev",
+    "build": "npm run build",
+    "test": "npm test"
+  },
+  "validation": {
+    "assets": "scripts/validate.mjs",
+    "browser": "showcase/tests/browser.mjs"
+  },
+  "load": {
+    "always": [
+      "entry",
+      "overrides"
+    ],
+    "design": [
+      "layout",
+      "patterns",
+      "components"
+    ],
+    "build": [
+      "tokens",
+      "components",
+      "componentGuidelines",
+      "interactionPatterns"
+    ],
+    "review": [
+      "tokens",
+      "components",
+      "review",
+      "checklist",
+      "interactionPatterns"
+    ]
+  }
+}

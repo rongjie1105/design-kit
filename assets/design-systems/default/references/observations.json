@@ -1,0 +1,185 @@
+{
+  "version": "1.0.0",
+  "official": false,
+  "originalsDistributed": false,
+  "source": "user-supplied screenshots, in upload order",
+  "rasterPx": [
+    2940,
+    1670
+  ],
+  "sampling": "CoreGraphics to sRGB, top-left origin, zero-based coordinates. Flat regions, no color profile or CSS assumptions beyond conversion.",
+  "observations": [
+    {
+      "id": "R01",
+      "scene": "模板库与两列卡片",
+      "example": "01-patterns.png"
+    },
+    {
+      "id": "R02",
+      "scene": "对象详情与属性栏",
+      "example": "04-detail.png"
+    },
+    {
+      "id": "R03",
+      "scene": "文档与斜杠菜单",
+      "example": "05-document.png"
+    },
+    {
+      "id": "R04",
+      "scene": "摘要列表与阅读区",
+      "example": "06-inbox.png"
+    },
+    {
+      "id": "R05",
+      "scene": "双工作面",
+      "example": "07-workbench.png"
+    },
+    {
+      "id": "R06",
+      "scene": "快速输入浮层",
+      "example": "03-create.png"
+    },
+    {
+      "id": "R07",
+      "scene": "单工作面与底部输入",
+      "example": "07-workbench.png"
+    },
+    {
+      "id": "R08",
+      "scene": "全局搜索与分类胶囊",
+      "example": "08-search.png"
+    }
+  ],
+  "pixelSamples": [
+    {
+      "source": "R01",
+      "x": 8,
+      "y": 900,
+      "hex": "#efeff0",
+      "adoptedToken": "semantic.color.rail"
+    },
+    {
+      "source": "R01",
+      "x": 200,
+      "y": 920,
+      "hex": "#efeff0",
+      "adoptedToken": "semantic.color.sidebar"
+    },
+    {
+      "source": "R01",
+      "x": 700,
+      "y": 900,
+      "hex": "#f9f9fa",
+      "adoptedToken": "semantic.color.surface"
+    },
+    {
+      "source": "R01",
+      "x": 1600,
+      "y": 500,
+      "hex": "#ffffff",
+      "adoptedToken": "semantic.color.card"
+    },
+    {
+      "source": "R01",
+      "x": 584,
+      "y": 900,
+      "hex": "#e2e2e2",
+      "adoptedToken": "semantic.color.border"
+    },
+    {
+      "source": "R01",
+      "x": 550,
+      "y": 530,
+      "hex": "#e1e1e2",
+      "adoptedToken": "semantic.color.sidebar-accent"
+    },
+    {
+      "source": "R06",
+      "x": 700,
+      "y": 900,
+      "hex": "#bebebf",
+      "adoptedToken": null
+    },
+    {
+      "source": "R08",
+      "x": 200,
+      "y": 920,
+      "hex": "#f9f9fa",
+      "adoptedToken": "semantic.color.surface"
+    }
+  ],
+  "inferences": {
+    "assumedScale": 2,
+    "method": "Bitmap boundary distances divided by two, rounded. Display scale was not independently verified.",
+    "metrics": [
+      {
+        "source": "R01",
+        "metric": "rail",
+        "bitmapPx": 96,
+        "approxCssPx": 48
+      },
+      {
+        "source": "R01",
+        "metric": "sidebar",
+        "bitmapPx": 488,
+        "approxCssPx": 244
+      },
+      {
+        "source": "R01",
+        "metric": "header",
+        "bitmapPx": 88,
+        "approxCssPx": 44
+      },
+      {
+        "source": "R01",
+        "metric": "reading",
+        "bitmapPx": 1504,
+        "approxCssPx": 752
+      },
+      {
+        "source": "R01",
+        "metric": "outerInset",
+        "bitmapPx": 16,
+        "approxCssPx": 8
+      },
+      {
+        "source": "R05",
+        "metric": "splitGap",
+        "bitmapPx": 13,
+        "approxCssPx": 6.5
+      },
+      {
+        "source": "R06",
+        "metric": "composerWidth",
+        "bitmapPx": 1500,
+        "approxCssPx": 750
+      },
+      {
+        "source": "R08",
+        "metric": "rail",
+        "bitmapPx": 96,
+        "approxCssPx": 48
+      }
+    ]
+  },
+  "decisions": [
+    "Use 1 CSS px borders and 6 px split gap.",
+    "480 px for short forms.",
+    "Inter Variable, Lucide, both brand colors, dark mode, responsive thresholds, focus states, motion and semantic feedback are authored.",
+    "All other exact token values are authored unless specifically traced above."
+  ],
+  "renders": [
+    "references/screenshots/01-patterns.png",
+    "references/screenshots/02-projects.png",
+    "references/screenshots/03-create.png",
+    "references/screenshots/04-detail.png",
+    "references/screenshots/05-document.png",
+    "references/screenshots/06-inbox.png",
+    "references/screenshots/07-workbench.png",
+    "references/screenshots/08-search.png",
+    "references/screenshots/09-components.png",
+    "references/screenshots/10-foundations.png",
+    "references/screenshots/11-dark.png",
+    "references/screenshots/12-mobile.png"
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "library": "shadcn/ui",
+  "style": "new-york",
+  "alias": {
+    "@/": "showcase/src/"
+  },
+  "components": [
+    {
+      "id": "button",
+      "name": "Button",
+      "category": "action",
+      "source": "library",
+      "path": "showcase/src/components/ui/button.tsx",
+      "status": "installed",
+      "usage": "操作与主要提交",
+      "import": "@/components/ui/button",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/button.json"
+    },
+    {
+      "id": "input",
+      "name": "Input",
+      "category": "form",
+      "source": "library",
+      "path": "showcase/src/components/ui/input.tsx",
+      "status": "installed",
+      "usage": "单行文本与搜索",
+      "import": "@/components/ui/input",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/input.json"
+    },
+    {
+      "id": "textarea",
+      "name": "Textarea",
+      "category": "form",
+      "source": "library",
+      "path": "showcase/src/components/ui/textarea.tsx",
+      "status": "installed",
+      "usage": "多行备注",
+      "import": "@/components/ui/textarea",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/textarea.json"
+    },
+    {
+      "id": "label",
+      "name": "Label",
+      "category": "form",
+      "source": "library",
+      "path": "showcase/src/components/ui/label.tsx",
+      "status": "installed",
+      "usage": "关联标签与控件",
+      "import": "@/components/ui/label",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/label.json"
+    },
+    {
+      "id": "select",
+      "name": "Select",
+      "category": "form",
+      "source": "library",
+      "path": "showcase/src/components/ui/select.tsx",
+      "status": "installed",
+      "usage": "有限选项单选",
+      "import": "@/components/ui/select",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/select.json"
+    },
+    {
+      "id": "checkbox",
+      "name": "Checkbox",
+      "category": "form",
+      "source": "library",
+      "path": "showcase/src/components/ui/checkbox.tsx",
+      "status": "installed",
+      "usage": "独立勾选与多选",
+      "import": "@/components/ui/checkbox",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/checkbox.json"
+    },
+    {
+      "id": "switch",
+      "name": "Switch",
+      "category": "form",
+      "source": "library",
+      "path": "showcase/src/components/ui/switch.tsx",
+      "status": "installed",
+      "usage": "即时偏好设置",
+      "import": "@/components/ui/switch",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/switch.json"
+    },
+    {
+      "id": "badge",
+      "name": "Badge",
+      "category": "display",
+      "source": "library",
+      "path": "showcase/src/components/ui/badge.tsx",
+      "status": "installed",
+      "usage": "只读状态或数量",
+      "import": "@/components/ui/badge",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/badge.json"
+    },
+    {
+      "id": "separator",
+      "name": "Separator",
+      "category": "layout",
+      "source": "library",
+      "path": "showcase/src/components/ui/separator.tsx",
+      "status": "installed",
+      "usage": "相邻区块分隔",
+      "import": "@/components/ui/separator",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/separator.json"
+    },
+    {
+      "id": "tabs",
+      "name": "Tabs",
+      "category": "navigation",
+      "source": "library",
+      "path": "showcase/src/components/ui/tabs.tsx",
+      "status": "installed",
+      "usage": "同一对象的视图切换",
+      "import": "@/components/ui/tabs",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/tabs.json"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "category": "display",
+      "source": "library",
+      "path": "showcase/src/components/ui/table.tsx",
+      "status": "installed",
+      "usage": "结构化数据比较",
+      "import": "@/components/ui/table",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/table.json"
+    },
+    {
+      "id": "skeleton",
+      "name": "Skeleton",
+      "category": "feedback",
+      "source": "library",
+      "path": "showcase/src/components/ui/skeleton.tsx",
+      "status": "installed",
+      "usage": "加载布局占位",
+      "import": "@/components/ui/skeleton",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/skeleton.json"
+    },
+    {
+      "id": "tooltip",
+      "name": "Tooltip",
+      "category": "feedback",
+      "source": "library",
+      "path": "showcase/src/components/ui/tooltip.tsx",
+      "status": "installed",
+      "usage": "图标的补充提示",
+      "import": "@/components/ui/tooltip",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/tooltip.json"
+    },
+    {
+      "id": "dialog",
+      "name": "Dialog",
+      "category": "overlay",
+      "source": "library",
+      "path": "showcase/src/components/ui/dialog.tsx",
+      "status": "installed",
+      "usage": "创建与编辑",
+      "import": "@/components/ui/dialog",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/dialog.json"
+    },
+    {
+      "id": "alert-dialog",
+      "name": "AlertDialog",
+      "category": "overlay",
+      "source": "library",
+      "path": "showcase/src/components/ui/alert-dialog.tsx",
+      "status": "installed",
+      "usage": "确认不可逆操作",
+      "import": "@/components/ui/alert-dialog",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/alert-dialog.json"
+    },
+    {
+      "id": "dropdown-menu",
+      "name": "DropdownMenu",
+      "category": "overlay",
+      "source": "library",
+      "path": "showcase/src/components/ui/dropdown-menu.tsx",
+      "status": "installed",
+      "usage": "次要动作与筛选",
+      "import": "@/components/ui/dropdown-menu",
+      "upstream": "https://ui.shadcn.com/r/styles/new-york-v4/dropdown-menu.json"
+    },
+    {
+      "id": "status-badge",
+      "name": "StatusBadge",
+      "category": "display",
+      "source": "project",
+      "path": "showcase/src/components/common/status-badge.tsx",
+      "status": "installed",
+      "usage": "项目状态与图形双编码",
+      "import": "@/components/common/status-badge"
+    },
+    {
+      "id": "page-header",
+      "name": "PageHeader",
+      "category": "layout",
+      "source": "project",
+      "path": "showcase/src/components/common/page-header.tsx",
+      "status": "installed",
+      "usage": "页面标题与主操作",
+      "import": "@/components/common/page-header"
+    },
+    {
+      "id": "empty-state",
+      "name": "EmptyState",
+      "category": "feedback",
+      "source": "project",
+      "path": "showcase/src/components/common/empty-state.tsx",
+      "status": "installed",
+      "usage": "无数据或无结果恢复",
+      "import": "@/components/common/empty-state"
+    }
+  ]
+}

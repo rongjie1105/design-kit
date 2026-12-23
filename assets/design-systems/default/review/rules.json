@@ -1,0 +1,165 @@
+{
+  "schemaVersion": "1.0.0",
+  "rules": [
+    {
+      "id": "TOK-001",
+      "category": "token",
+      "severity": "error",
+      "level": "MUST",
+      "method": "source-analysis",
+      "requirement": "所有别名指向同类型变量，亮暗语义色键一致，两份主题与生成结果一致。",
+      "reference": "foundations/tokens.json",
+      "procedure": "运行 node scripts/validate.mjs，保存结果。"
+    },
+    {
+      "id": "TOK-002",
+      "category": "token",
+      "severity": "error",
+      "level": "MUST",
+      "method": "source-analysis",
+      "requirement": "应用页面和公共组件不直接写十六进制色值，使用语义色。",
+      "reference": "theme/globals.css",
+      "procedure": "扫描自有源码，再复核命名色、任意值与局部覆盖。"
+    },
+    {
+      "id": "COMP-001",
+      "category": "component",
+      "severity": "error",
+      "level": "MUST",
+      "method": "source-analysis",
+      "requirement": "每个已安装项的源码、别名、命名导出与注册表对应。",
+      "reference": "components/registry.json",
+      "procedure": "比对 TSX 文件集合，执行 TypeScript 检查。"
+    },
+    {
+      "id": "COMP-002",
+      "category": "component",
+      "severity": "warning",
+      "level": "SHOULD",
+      "method": "semantic-review",
+      "requirement": "项目公共组件优先，避免重复封装相同能力。",
+      "reference": "components/guidelines.md",
+      "procedure": "对照已有 API，记录新增封装的缺口。"
+    },
+    {
+      "id": "LAY-001",
+      "category": "layout",
+      "severity": "error",
+      "level": "MUST",
+      "method": "browser-dom",
+      "requirement": "目标视口内无非预期横向溢出。",
+      "reference": "foundations/layout.md",
+      "procedure": "检查文档、主区、弹窗、表格外层的 scrollWidth 与 clientWidth，容差 1 px。"
+    },
+    {
+      "id": "LAY-002",
+      "category": "layout",
+      "severity": "error",
+      "level": "MUST",
+      "method": "browser-dom",
+      "requirement": "默认桌面视口的轨道、侧栏、顶栏、阅读列与指定尺寸一致。",
+      "reference": "foundations/layout.md",
+      "procedure": "1470 px 视口记录实际边界框。"
+    },
+    {
+      "id": "VIS-001",
+      "category": "visual",
+      "severity": "warning",
+      "level": "SHOULD",
+      "method": "visual-review",
+      "requirement": "主要动作清晰，选中背景克制，避免过多嵌套和装饰。",
+      "reference": "DESIGN.md",
+      "procedure": "在浅色和深色浏览模式库及列表。"
+    },
+    {
+      "id": "VIS-002",
+      "category": "visual",
+      "severity": "warning",
+      "level": "SHOULD",
+      "method": "visual-review",
+      "requirement": "中文、英文、长名称和窄屏下文字不重叠，图标不挤压。",
+      "reference": "foundations/typography.md",
+      "procedure": "检查截图，使用长文本和缩放补充验证。"
+    },
+    {
+      "id": "INT-001",
+      "category": "interaction",
+      "severity": "error",
+      "level": "MUST",
+      "method": "browser-interaction",
+      "requirement": "删除前明确确认对象和后果，取消不改变数据。",
+      "reference": "patterns/interaction-patterns.md",
+      "procedure": "分别走取消与确认，检查集合数量和返回页面。"
+    },
+    {
+      "id": "INT-002",
+      "category": "interaction",
+      "severity": "error",
+      "level": "MUST",
+      "method": "browser-interaction",
+      "requirement": "必填项拒绝空白，取消后焦点返回创建按钮。",
+      "reference": "patterns/interaction-patterns.md",
+      "procedure": "提交空表单，检查错误，Esc 关闭，读取 activeElement。"
+    },
+    {
+      "id": "INT-003",
+      "category": "interaction",
+      "severity": "error",
+      "level": "MUST",
+      "method": "browser-interaction",
+      "requirement": "筛选后可清空条件，错误状态有恢复入口。",
+      "reference": "patterns/interaction-patterns.md",
+      "procedure": "验证无结果、清除条件、错误与重试。"
+    },
+    {
+      "id": "INT-004",
+      "category": "interaction",
+      "severity": "error",
+      "level": "MUST",
+      "method": "browser-interaction",
+      "requirement": "命令菜单可用方向键和 Enter，搜索可以 Esc 退出。",
+      "reference": "patterns/interaction-patterns.md",
+      "procedure": "检查实际插入的 Markdown 和退出后的页面。"
+    },
+    {
+      "id": "A11Y-001",
+      "category": "accessibility",
+      "severity": "error",
+      "level": "MUST",
+      "method": "browser-dom",
+      "requirement": "图标操作提供可访问名称，重要状态包含文字。",
+      "reference": "foundations/icons.md",
+      "procedure": "查看可访问性树，验证无文字按钮及状态徽标。"
+    },
+    {
+      "id": "A11Y-002",
+      "category": "accessibility",
+      "severity": "error",
+      "level": "MUST",
+      "method": "source-analysis",
+      "requirement": "核心普通文字与背景配对在两种模式均达到 4.5:1。",
+      "reference": "foundations/tokens.json",
+      "procedure": "使用相对亮度检查验证脚本内列出的核心组合。"
+    },
+    {
+      "id": "GOV-001",
+      "category": "governance",
+      "severity": "error",
+      "level": "MUST",
+      "method": "semantic-review",
+      "requirement": "覆盖不得静默绕过 MUST，例外有明确范围、原因与批准。",
+      "reference": "overrides/project.md",
+      "procedure": "核对变更记录和生效范围。"
+    },
+    {
+      "id": "PRIV-001",
+      "category": "privacy",
+      "severity": "error",
+      "level": "MUST",
+      "method": "semantic-review",
+      "requirement": "对外资产不含用户原图、身份或工作区标识。",
+      "reference": "references/index.md",
+      "procedure": "检查归档文件名、文字、图片和离线页。"
+    }
+  ]
+}
