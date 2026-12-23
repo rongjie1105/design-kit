@@ -18,7 +18,7 @@ const ignored = new Set([
 ]);
 
 // Preserve the offline dist bundle. Do not distribute local installations, logs or dotenv files.
-function inventory(dir, prefix = "", files = Object.create(null)) {
+export function inventory(dir, prefix = "", files = Object.create(null)) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (
       entry.name.startsWith(".") ||
@@ -37,7 +37,7 @@ function inventory(dir, prefix = "", files = Object.create(null)) {
   return files;
 }
 
-export function validateAssets(directory) {
+export function validateAssets(directory, { runBundledValidator = true } = {}) {
   const root = fs.realpathSync(directory);
   const files = inventory(root);
   for (const stage of stages) {
@@ -64,7 +64,7 @@ export function validateAssets(directory) {
     if (ref.endsWith(".json")) readObject(path.join(root, ref));
   }
   // Run the trusted bundled validator only. Never execute a project's own scripts.
-  if (root === defaultAssets) {
+  if (runBundledValidator && root === defaultAssets) {
     execFileSync(process.execPath, [path.join(defaultAssets, "scripts/validate.mjs")], {
       stdio: "pipe",
     });
