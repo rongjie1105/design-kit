@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design Kit"
+  short_description: "识别项目设计系统，按任务选择 UI 设计、开发和评审所需的规范"
+  default_prompt: "使用 $design-kit 检查当前应用的设计资产，为新增一个可搜索的列表页梳理实现和验收范围。"
