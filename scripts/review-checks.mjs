@@ -81,12 +81,17 @@ export function compare(checks, previous) {
   return previous.checks
     .filter((c) => c.status === "failed")
     .map((c) => {
-      const { ruleId, viewport, theme } = c;
+      const { ruleId, viewport, theme, scenario } = c;
       const current = checks.find(
-        (item) => item.ruleId === ruleId && item.viewport === viewport && item.theme === theme,
+        (item) =>
+          item.ruleId === ruleId &&
+          item.viewport === viewport &&
+          item.theme === theme &&
+          (item.scenario ?? undefined) === scenario,
       );
       return {
         ruleId,
+        ...(scenario !== undefined ? { scenario } : {}),
         viewport,
         theme,
         before: c.status,

@@ -70,7 +70,17 @@ test("recheck requires the original project and full URL without exposing route 
       assert.match(run(root, "wrong", args, 1, other), /same route/);
       assert.equal(existsSync(join(root, "wrong")), false);
     }
-    assert.doesNotMatch(JSON.stringify(initial), /private-value|#\/projects/);
+    assert.doesNotMatch(JSON.stringify(initial), /private-value/);
+    assert.ok(initial.route.endsWith("#/projects"));
+    // Hash query strings and token-like fragments are omitted from display route.
+    const withHashToken = run(
+      root,
+      id + "-token",
+      [],
+      3,
+      base + "?key=private-value#/projects?token=secret-value",
+    );
+    assert.doesNotMatch(JSON.stringify(withHashToken), /secret-value/);
     assert.match(initial.routeFingerprint, /^[a-f0-9]{64}$/);
     assert.equal(run(root, id + "-same", args, 3, url).routeFingerprint, initial.routeFingerprint);
     assert.match(run(fixture(t), "different-app", args, 1, url), /same route|target project/);

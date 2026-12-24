@@ -32,7 +32,7 @@ node "$KIT/scripts/browser-review.mjs" "$URL" --project "$TARGET" \
 ```
 
 - ready 应唯一定位已渲染的业务内容。缺省时仅等待可见 body。页面有跳转时使用最终 URL。主题默认 light。启用 dark 时仅在浏览器测试上下文切换根节点 dark 类并模拟配色偏好，标明模拟范围。仅当应用已有主题开关时复验该入口，缺少开关不构成缺陷。
-- create 只在允许尝试提交空白值的环境启用。提供四个唯一选择器。未配置时该项未验证。确认没有创建场景时传入 `{"create":false,"reason":"详情只读，无创建操作"}`。
+- create 只在允许尝试提交空白值的环境启用。提供四个唯一选择器，可传单个对象（如 `{"trigger":...,"input":...,"submit":...,"error":...}`），也可传对象数组一次覆盖多个页面/多个创建弹窗：每组依次执行「打开 → 空白提交 → Esc 关闭 → 焦点归还」，单组失败不阻塞后续组。可选 `name` 字段用于区分场景标签；多场景时报告中的 INT-002 记录带 `scenario` 字段，复验 `compare` 按 `ruleId + viewport + theme + scenario` 对应匹配。失败项的 `actual` 除 `rejected/closed/restored` 外附带 `activeElement`（tag/id/ariaLabel）和当前未关闭的 `openDialogs` 摘要。未配置时该项未验证。确认没有创建场景时传入 `{"create":false,"reason":"详情只读，无创建操作"}`。脚本也导出 `runBrowserReview(args)`，可在 Node 脚本中直接 import 调用而不触发 CLI。
 - 不使用脚本时，优先用项目已有的 Playwright 测试、CLI 或 MCP 完成同样的操作与取证，必要时选用等效浏览器。能力不足时继续可完成的检查，保留未验证项及原因。
 
 ## 判读结果
@@ -55,4 +55,4 @@ node "$KIT/scripts/browser-review.mjs" "$URL" --project "$TARGET" \
 
 修复后使用同一业务路由、配置和环境，更换输出目录并追加 `--previous "$PREVIOUS/report.json"`，逐条复查此前失败项和相关回归路径。核对原内容仍可见、原操作仍可用，检查有无无关功能或主题变化。未复测的旧失败不能计为修复成功。保留初次报告、复验报告及证据，不覆盖历史文件。
 
-复验会比对项目根目录和完整 URL 的摘要 `routeFingerprint`，包括查询参数和 hash 路由。报告中的 `route` 只用于显示。项目或 URL 改变、旧报告缺少摘要时，脚本退出 1。请保留旧证据，在目标路由重新采集首次报告。
+复验会比对项目根目录和完整 URL 的摘要 `routeFingerprint`，包括查询参数和 hash 路由。报告中的 `route` 只用于显示：在 origin + pathname（或本地相对路径）后拼接安全的 hash 路由路径（`#/` 开头且不含 token 赋值，剥离 `?` 后的参数），便于区分 `#/issues` 与 `#/board`，同时不泄露查询参数或 hash 中的敏感参数。项目或 URL 改变、旧报告缺少摘要时，脚本退出 1。请保留旧证据，在目标路由重新采集首次报告。

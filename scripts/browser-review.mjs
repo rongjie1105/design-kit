@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve, join, relative, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { readObject, discoverSystem, exists, within } from "./design-system.mjs";
 import {
   scanColors,
@@ -50,8 +50,28 @@ function rulesFor(project, explicit) {
   return { designSystem: { name: system.name, version: system.version }, scope };
 }
 
-function options() {
+// Keep hash-route paths readable (e.g. #/issues) while dropping hash query strings and token-like fragments.
+export function safeHashRoute(hash) {
+  if (typeof hash !== "string" || !hash.startsWith("#/")) return "";
+  const pathPart = hash.split("?")[0];
+  return /^#\/[A-Za-z0-9/_~.@-]*$/.test(pathPart) ? pathPart : "";
+}
+
+function validCreate(item) {
+  return (
+    !!item &&
+    typeof item === "object" &&
+    !Array.isArray(item) &&
+    ["trigger", "input", "submit", "error"].every(
+      (k) => typeof item[k] === "string" && item[k].trim(),
+    ) &&
+    (item.name === undefined || (typeof item.name === "string" && !!item.name.trim()))
+  );
+}
+
+function options(args = process.argv.slice(2)) {
   const { values: v, positionals } = parseArgs({
+    args,
     allowPositionals: true,
     options: {
       project: { type: "string" },
@@ -62,10 +82,7 @@ function options() {
       help: { type: "boolean", short: "h" },
     },
   });
-  if (v.help) {
-    console.log(usage);
-    process.exit(0);
-  }
+  if (v.help) return { help: true };
   if (positionals.length !== 1 || !v.project || !v.out) throw new Error(usage);
   const project = realpathSync(v.project),
     out = resolve(v.out),
@@ -73,12 +90,12 @@ function options() {
   if (!["file:", "http:", "https:"].includes(url.protocol) || url.username || url.password)
     throw new Error("Expected file, http or https URL without credentials");
   const local = url.protocol === "file:";
-  const route = local
-    ? relative(project, realpathSync(fileURLToPath(url)))
-    : url.origin + url.pathname;
+  const localPath = local ? relative(project, realpathSync(fileURLToPath(url))) : null;
+  const route = (local ? localPath : url.origin + url.pathname) + safeHashRoute(url.hash);
   if (
     local &&
-    (!within(project, resolve(project, route)) || route.split(/[\\/]/).includes("design-system"))
+    (!within(project, resolve(project, localPath)) ||
+      localPath.split(/[\\/]/).includes("design-system"))
   )
     throw new Error("Expected an application page in the target project");
   const config = v.config ? readObject(v.config) : {};
@@ -113,19 +130,24 @@ function options() {
   if (
     create !== undefined &&
     create !== false &&
-    !["trigger", "input", "submit", "error"].every((k) => text(create?.[k]))
+    !(
+      validCreate(create) ||
+      (Array.isArray(create) && create.length > 0 && create.every(validCreate))
+    )
   )
     throw new Error("Missing create selectors");
+  const normalizedCreate = Array.isArray(create) ? create : create ? [create] : create;
   // Match query and hash routes without writing their potentially sensitive values.
   const routeFingerprint = createHash("sha256")
     .update(JSON.stringify([project, url.href]))
     .digest("hex");
   const previous = v.previous ? readObject(v.previous) : null;
-  if (previous && (
-    !Array.isArray(previous.checks) ||
-    previous.route !== route ||
-    previous.routeFingerprint !== routeFingerprint
-  ))
+  if (
+    previous &&
+    (!Array.isArray(previous.checks) ||
+      previous.route !== route ||
+      previous.routeFingerprint !== routeFingerprint)
+  )
     throw new Error("Previous report must cover the same route and project; rerun older reports");
   const rules = rulesFor(project, v.system);
   mkdirSync(out, { recursive: true });
@@ -138,7 +160,7 @@ function options() {
     route,
     routeFingerprint,
     ready,
-    create,
+    create: normalizedCreate,
     reason,
     viewports,
     themes,
@@ -163,7 +185,7 @@ function reasonFor(error) {
 }
 async function createCheck(page, selectors, path) {
   const { trigger, input, submit, error } = Object.fromEntries(
-    Object.entries(selectors).map(([key, s]) => [key, page.locator(s)]),
+    ["trigger", "input", "submit", "error"].map((key) => [key, page.locator(selectors[key])]),
   );
   await trigger.click();
   await input.fill("   ");
@@ -182,10 +204,36 @@ async function createCheck(page, selectors, path) {
         await new Promise((r) => setTimeout(r, 25));
       return el === document.activeElement;
     }));
-  return { dialog, result: focusResult({ rejected, closed, restored }) };
+  const result = focusResult({ rejected, closed, restored });
+  if (result.status !== "passed") {
+    const diagnostics = await page
+      .evaluate(() => {
+        const describe = (el) => ({
+          tag: el.localName,
+          ...(el.id ? { id: el.id } : {}),
+          ...(el.getAttribute("aria-label") ? { ariaLabel: el.getAttribute("aria-label") } : {}),
+        });
+        const active = document.activeElement;
+        return {
+          activeElement: active ? describe(active) : null,
+          openDialogs: [...document.querySelectorAll('[role="dialog"], dialog[open], [role="alertdialog"]')]
+            .filter((el) => el.clientWidth > 0 || el.clientHeight > 0)
+            .map((el) => ({
+              ...describe(el),
+              role: el.getAttribute("role") || "dialog",
+              text: (el.textContent || "").trim().slice(0, 120),
+            })),
+        };
+      })
+      .catch(() => ({}));
+    result.actual = { ...result.actual, ...diagnostics };
+  }
+  return { dialog, result };
 }
 
-async function run() {
+export async function runBrowserReview(args = process.argv.slice(2)) {
+  const opts = options(args);
+  if (opts.help) return { help: true, output: usage, exitCode: 0 };
   const {
     project,
     out,
@@ -201,7 +249,7 @@ async function run() {
     priorFile,
     scope,
     designSystem,
-  } = options();
+  } = opts;
   const checks = [];
   function record(ruleId, result, context = {}) {
     const { severity, method, requirement, procedure } = scope.find((r) => r.id === ruleId);
@@ -220,7 +268,11 @@ async function run() {
   } catch (e) {
     record("TOK-002", missing(reasonFor(e)));
   }
-  if (!create)
+  const createList = Array.isArray(create) ? create : null;
+  const multi =
+    !!createList &&
+    (createList.length > 1 || createList.some((scenario) => scenario.name !== undefined));
+  if (!createList)
     record(
       "INT-002",
       create === false
@@ -245,7 +297,7 @@ async function run() {
         const context = { viewport, theme, evidence: [] };
         let page,
           layout = unavailable,
-          interaction = unavailable;
+          interactionResults = null;
         if (browser) {
           try {
             page = await browser.newPage({
@@ -277,22 +329,54 @@ async function run() {
             context.evidence.push(img);
             const measurements = await page.evaluate(measure);
             layout = layoutResult(measurements);
-            if (create) {
-              const dialogImg = "create-" + img;
-              const { dialog, result } = await createCheck(page, create, join(out, dialogImg));
-              context.evidence.push(dialogImg);
-              interaction = result;
-              layout = layoutResult([...measurements, ...dialog]);
+            if (createList) {
+              interactionResults = [];
+              const dialogs = [];
+              for (let i = 0; i < createList.length; i++) {
+                const scenario = createList[i];
+                const tag = multi
+                  ? String(scenario.name ?? i + 1)
+                      .replace(/[^A-Za-z0-9_-]+/g, "-")
+                      .slice(0, 40)
+                  : "";
+                const dialogImg = "create-" + (multi ? tag + "-" : "") + img;
+                let result;
+                try {
+                  const checked = await createCheck(page, scenario, join(out, dialogImg));
+                  dialogs.push(...checked.dialog);
+                  result = checked.result;
+                  context.evidence.push(dialogImg);
+                } catch (error) {
+                  result = missing(reasonFor(error));
+                }
+                interactionResults.push(result);
+                // Ensure a leftover open dialog from a failed scenario does not block the next trigger.
+                await page.keyboard.press("Escape").catch(() => {});
+              }
+              if (dialogs.length) layout = layoutResult([...measurements, ...dialogs]);
             }
           } catch (error) {
             layout ??= missing(reasonFor(error));
-            interaction ??= missing(reasonFor(error));
+            if (createList) {
+              interactionResults ??= [];
+              for (let i = interactionResults.length; i < createList.length; i++)
+                interactionResults.push(missing(reasonFor(error)));
+            }
           } finally {
             await page?.close().catch(() => {});
           }
         }
         record("LAY-001", layout, context);
-        if (create) record("INT-002", interaction, context);
+        if (createList) {
+          const results =
+            interactionResults ?? createList.map(() => unavailable ?? missing("Not run"));
+          for (let i = 0; i < results.length; i++)
+            record(
+              "INT-002",
+              multi ? { ...results[i], scenario: createList[i].name ?? i + 1 } : results[i],
+              context,
+            );
+        }
       }
   } finally {
     await browser?.close();
@@ -317,26 +401,33 @@ async function run() {
   }
   const file = join(out, "report.json");
   writeFileSync(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
-  console.log(
-    JSON.stringify(
-      {
-        file,
-        status: report.status,
-        engine,
-        checks: checks.map(({ ruleId, viewport, theme, status }) => ({
-          ruleId,
-          viewport,
-          theme,
-          status,
-        })),
-      },
-      null,
-      2,
-    ),
-  );
-  process.exitCode = { passed: 0, failed: 2, not_verified: 3 }[report.status];
+  const summary = {
+    file,
+    status: report.status,
+    engine,
+    checks: checks.map(({ ruleId, viewport, theme, scenario, status }) => ({
+      ruleId,
+      viewport,
+      theme,
+      ...(scenario !== undefined ? { scenario } : {}),
+      status,
+    })),
+  };
+  return {
+    report,
+    output: JSON.stringify(summary, null, 2),
+    exitCode: { passed: 0, failed: 2, not_verified: 3 }[report.status],
+  };
 }
-run().catch((error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  runBrowserReview()
+    .then((result) => {
+      console.log(result.output);
+      process.exitCode = result.exitCode;
+    })
+    .catch((error) => {
+      console.error(error.message);
+      process.exitCode = 1;
+    });
+}
