@@ -1,92 +1,185 @@
 # Design Kit
 
-让 Coding Agent 依据目标项目的设计系统完成页面设计、实现和评审。
+让 Coding Agent 理解并沿用项目的设计系统，完成 UI 设计、前端实现和页面评审。
 
-当前 **M1–M5 开发范围**提供[任务入口](SKILL.md)、[工作流协议](references/workflows/protocol.md)、只读项目发现与本地更新比较，以及双客户端离线评估工具。浏览器验收首选 Playwright。默认包位于 [assets/design-systems/default](assets/design-systems/default/README.md)，其 Showcase 仅用于参考和资产自测。真实双客户端试跑记录与边界见下文「双客户端离线评估」，验收结论须结合模型后端、未验证项和评分器输出判断，不能仅凭构建通过或记录汇总成功宣称发布验收通过。
+Design Kit 是一套本地 Skill 与命令行工具：它会先发现业务工程、现有主题和真实组件，再按任务选择设计、开发、评审或更新检查流程。你可以直接接入已有项目，也可以选用内置的默认设计系统。
 
-## 在业务项目上试用
+**当前版本：v1.0.0 · 许可：MIT · 运行环境：Node.js 20.19+（20 系列）或 22.12+**
 
-从本仓库根目录运行，替换示例路径。使用 Node.js 20.19+ 的 20 系列或 22.12 及以上版本，只读发现无需安装 npm 依赖。
+![Design Kit 默认设计系统 Showcase](assets/design-systems/default/references/screenshots/01-patterns.png)
+
+> 图为默认设计系统的 Showcase，用于浏览组件和页面模式；它不是业务项目的验收结果。
+
+## 能做什么
+
+| 能力 | 适用任务 | 默认修改行为 |
+| --- | --- | --- |
+| 项目发现 | 识别应用根目录、技术栈、主题、组件和设计系统状态 | 只读 |
+| 设计系统初始化 | 在项目中继承默认设计系统，并接入 Claude Code 或 Codex 指令 | 先预览，`--apply` 后写入 |
+| UI 设计 | 输出页面结构、组件选择、交互状态和验收路径 | 只读 |
+| 前端实现 | 沿用业务项目的真实组件与样式完成页面或局部调整 | 按授权修改 |
+| 页面评审 | 检查源码、布局、交互、截图和可访问性，保留证据 | 只读 |
+| 更新检查 | 比较初始化基线、当前项目和本地候选，列出冲突与复验范围 | 只读，不执行升级 |
+
+Design Kit 面向 Web UI 任务，不处理纯后端、基础设施或与界面无关的编码工作。它不是独立的页面生成器，而是为 Coding Agent 提供项目上下文、设计资产和可复验的工作流。
+
+## 前置条件
+
+- 一个能够读取本地 `SKILL.md` 并执行命令的 Coding Agent。
+- Node.js 20.19+ 的 20 系列，或 22.12 及以上版本。
+- 一个已有 Web 项目；如果要创建默认技术栈的新项目，也可以使用初始化脚手架。
+- 如需浏览器评审，目标项目应已安装 Playwright 和 Chromium。Design Kit 不会自动安装浏览器或启动业务服务。
+
+项目发现、资产初始化和更新检查不要求在 Design Kit 仓库根目录安装 npm 依赖。
+
+## 安装
 
 ```sh
-node scripts/detect-project.mjs /path/to/app --stage design
-node scripts/detect-project.mjs /path/to/app/src/Page.tsx --stage review
-node scripts/detect-project.mjs /path/to/app --stage build --system /path/to/app/brand
+git clone https://github.com/rongjie1105/design-kit.git
+cd design-kit
 ```
 
-可以直接让 Coding Agent 读取本仓库的 SKILL.md，指定业务目录与任务。自然语言路由由 Agent 完成。命令行接受 init、design、build、review、update 五个阶段，默认 design。输出 JSON 给出工程线索、设计系统状态和阶段文件路径，不写入目标工程。
+将本仓库的绝对路径记为 `KIT`，业务项目的绝对路径记为 `APP`。下文命令中的 `/path/to/design-kit` 和 `/path/to/app` 均需替换为实际路径。
 
-- 退出码 0 表示已完成发现，仍需查看设计资产是否存在。
-- 退出码 2 表示目标有歧义、属于排除范围或资产解析失败。
-- 退出码 1 表示参数、文件读取或工程配置错误。
+## 快速开始：在现有项目中完成页面
 
-详见[资产加载策略](references/policies/asset-loading.md)。
+### 1. 让 Agent 加载 Design Kit
 
-## 初始化
+把下面这段任务说明交给 Coding Agent：
 
-在已存在的目标目录上操作。命令默认预览，确认目标和来源后再加 `--apply`。应用接入与资产继承分开执行。
-
-```sh
-node scripts/init-project.mjs /path/to/app --agent both
-node scripts/init-project.mjs /path/to/app --agent both --apply
-node scripts/validate-assets.mjs /path/to/app/design-system
+```text
+请读取 /path/to/design-kit/SKILL.md，并在 /path/to/app 中设计并实现项目列表页。
+沿用项目现有组件和主题，覆盖加载、空结果、创建失败与成功状态。
+完成后评审实际页面；不要替换现有组件库。
 ```
 
-[Init](references/workflows/init.md) 保留项目自定义内容。已选用默认技术栈的新项目可继续生成 React、TypeScript、Vite、Tailwind CSS 4 和 shadcn/ui 工程。目标目录已含业务源码、工程配置或其他非白名单文件时，脚本保留原工程，按现有技术栈接入。
+Agent 会识别任务阶段，运行只读发现，然后加载该阶段需要的工作流和设计资产。你不需要手动拼接提示词路由。
+
+### 2. 根据需要限定交付边界
+
+```text
+# 只要设计方案，不改代码
+使用 /path/to/design-kit/SKILL.md，为 /path/to/app 设计设置页。
+先交付页面结构、交互状态和组件选择，不要修改文件。
+
+# 调整已有页面
+使用 /path/to/design-kit/SKILL.md，优化 /path/to/app 的项目列表窄屏布局。
+保留现有功能，只修改相关页面并做局部复验。
+
+# 只评审，不修复
+使用 /path/to/design-kit/SKILL.md，评审 /path/to/app 的当前页面。
+不要修改源码，报告问题、证据和未验证项。
+```
+
+“设计”任务默认停在方案交付；明确要求实现时才进入 Build。只读评审不会因为发现问题而自动修复。
+
+### 3. 可选：手动检查项目发现结果
 
 ```sh
-node scripts/connect-app.mjs /path/to/app
-node scripts/connect-app.mjs /path/to/app --apply
+node /path/to/design-kit/scripts/detect-project.mjs /path/to/app --stage design
+```
+
+命令输出 JSON，包括工程线索、设计系统状态和当前阶段应读取的文件，不会写入目标项目。目标不唯一时需要先明确应用路径，不能靠目录名猜测。
+
+## 可选：为项目接入默认设计系统
+
+适用于希望统一设计资产的新项目，或明确决定继承默认系统的已有项目。已有项目不会因此被要求迁移组件库。
+
+### 1. 预览并应用初始化
+
+```sh
+# 预览：检查目标、来源和拟写入内容
+node /path/to/design-kit/scripts/init-project.mjs /path/to/app --agent both
+
+# 确认预览结果后再写入
+node /path/to/design-kit/scripts/init-project.mjs /path/to/app --agent both --apply
+
+# 校验接入后的设计资产
+node /path/to/design-kit/scripts/validate-assets.mjs /path/to/app/design-system
+```
+
+`--agent` 可选 `claude`、`codex` 或 `both`。初始化会写入 `design-system/` 和相应 Agent 指令，保留已有业务源码及指令区块外的自定义内容。项目级定制优先放在 `design-system/overrides/project.md`，不要直接修改受管资产来覆盖项目差异。
+
+### 2. 仅在新空项目中生成默认应用
+
+默认技术栈为 React、TypeScript、Vite、Tailwind CSS 4 和 shadcn/ui。已有业务工程跳过此步骤。
+
+```sh
+node /path/to/design-kit/scripts/connect-app.mjs /path/to/app
+node /path/to/design-kit/scripts/connect-app.mjs /path/to/app --apply
+
 cd /path/to/app
 npm ci
 npm run build
+npm run preview
 ```
 
-生成工程中的组件导入使用本应用的 `src/`，主题直接引用继承包中的 CSS。构建后打开应用的 `dist/index.html`，检查深色模式与按钮。重复接入不会覆盖已编辑的页面。
+重复接入不会覆盖已编辑的页面。构建通过只说明工程可构建，实际页面仍需进行浏览器验证。
 
-## 设计、开发与评审
+## 评审实际业务页面
 
-[Design](references/workflows/design.md) 和 [Build](references/workflows/build.md) 指导 Agent 选择模式、核实真实组件并完成代码改动。回到本仓库根目录执行以下检查。将示例 URL 换成已运行的业务页面，或使用目标项目中单文件构建产物的绝对 file URL。
+先按目标项目的方式启动业务页面，再从 Design Kit 仓库运行：
 
 ```sh
-node scripts/inspect-components.mjs /path/to/app
-node scripts/browser-review.mjs http://127.0.0.1:5173 --project /path/to/app --out /path/to/app/artifacts/design-kit/run-1
+node /path/to/design-kit/scripts/browser-review.mjs http://127.0.0.1:5173 \
+  --project /path/to/app \
+  --out /path/to/app/artifacts/design-kit/run-1
 ```
 
-[Review](references/workflows/review.md) 优先使用目标项目中的 Playwright 和 Chromium。自动检查覆盖 TOK-002、LAY-001 和 INT-002，分别检查源码颜色、布局溢出和创建交互。按页面提供 `--config` 选择器，参考[项目列表配置](evals/fixtures/projects/review.json)。其余适用规则按[报告模板](assets/templates/review-report.md)补充。退出码 2 表示存在错误，3 表示验证未完成。复验使用新目录，并通过 `--previous` 引用原报告。
+输出目录会保存报告和截图。每次复验使用新目录；需要与上次结果比较时追加 `--previous /path/to/app/artifacts/design-kit/run-1/report.json`。
 
-## 本地更新检查
+自动脚本覆盖三项检查：
 
-[Update](references/workflows/update.md) 只读比较初始化基线、当前项目与本地候选，输出文件归属、冲突、版本关系和复验范围。它不下载、合并或升级，不改 `project.json`、项目指令、业务源码或锁文件，也不执行项目与候选包脚本。
+- `TOK-002`：业务源码中的硬编码颜色线索。
+- `LAY-001`：页面与指定容器的布局溢出。
+- `INT-002`：创建表单的空白提交、关闭和焦点恢复；需要提供页面选择器配置。
+
+其余规则仍需结合实际页面补充人工检查。没有可用浏览器时，未执行的渲染和交互检查会标记为未验证，不会把构建成功当作页面验收通过。配置和复验方法见 [Review 工作流](references/workflows/review.md)。
+
+## 检查本地设计系统更新
 
 ```sh
-# 继承 default 的项目：候选默认为当前 Skill 自带版本
-node scripts/check-update.mjs /path/to/app
+# 继承默认系统的项目：候选默认为当前 Design Kit 自带版本
+node /path/to/design-kit/scripts/check-update.mjs /path/to/app
 
-# 自建系统或需要指定本地上游：显式提供设计系统目录
-node scripts/check-update.mjs /path/to/app --candidate /path/to/candidate/design-system
+# 自建系统或指定本地上游
+node /path/to/design-kit/scripts/check-update.mjs /path/to/app \
+  --candidate /path/to/candidate/design-system
 ```
 
-退出码 0 表示完整比较且无冲突，2 表示存在冲突，3 表示缺少基线/候选或身份不匹配，1 表示参数或非法输入。自建系统没有明确候选时只报告现状。版本新旧与内容差异独立判断；没有远端查询，不声称已经是最新版。`overrides/project.md` 等覆盖项需要人工核对，主题或共享组件差异会增加跨页面和深浅色复验建议。
+该命令只比较初始化基线、当前项目和本地候选，报告文件归属、内容差异、冲突和建议复验范围。它不联网、不合并、不升级，也不修改项目源码或锁文件。
 
-## 双客户端离线评估
+## 默认设计系统
 
-保留原有 11 个基础用例，E09 展开为冲突和缺失基线两个任务。盲导出只包含原始任务和项目描述，不包含 `route`、`expect` 或评分细则：
+内置 `default@1.0.0` 提供主题变量、组件源码、页面模式、评审规则和离线 Showcase。它可以直接体验，也可以作为项目的继承起点。
 
-```sh
-node evals/export-cases.mjs
-# 仅在受测 Skill 与当前提交一致时使用 HEAD
-node evals/export-cases.mjs --skill-commit "$(git rev-parse HEAD)" --out /path/to/new-or-empty/export
-node evals/score.mjs /path/to/RESULTS.json
-```
+- 打开 `assets/design-systems/default/showcase/dist/index.html` 可离线浏览 Showcase。
+- 资产说明与源码运行方法见 [Default Design System](assets/design-systems/default/README.md)。
+- Showcase 仅用于参考和资产自测，不应替代真实业务页面验收。
 
-导出时用 `--skill-commit` 指定实际受测的完整 Git SHA。省略此参数时，导出文件和仓库[结果模板](evals/results.template.json)中的提交号为占位符，评分器会阻止这些记录计分。未提交的改动不属于 HEAD。
+## 工作方式与安全边界
 
-维护者应在隔离空间分别运行 Codex 与 Claude Code，使用相同基线和每次独立的项目副本，至少覆盖 E03、E05、E07、E09 两个场景及 E10。自然触发与显式调用分开记录。评分器检查完整有序路由、证据、计数、工作区独立性及阻断项。测试模式结果只标为 `test_only`，不得冒充实测。字段与指标定义见[验收说明](evals/rubric.md)。
+- **先发现，再执行**：Agent 先确认唯一业务应用和当前设计系统，不把示例资产当成项目事实。
+- **默认只读或预览**：发现、设计、评审和更新检查不写业务源码；初始化与脚手架需显式 `--apply`。
+- **沿用现有工程**：不因为默认包使用某个组件库，就要求已有项目迁移。
+- **保留验证边界**：分别报告资产校验、工程构建和页面验证结果，未执行项明确标记为未验证。
+- **更新不等于升级**：Update 只给出本地比较结果，不自动下载或应用变更。
 
-**最近一次真实双客户端试跑记录（2026-12-24）**：两端 Skill 基线统一为提交 `b2dd3c5d9d33cf47185ed7b3bfdf67c20b0b3921`（设计系统 `default@1.0.0`），模型后端均为 **Kimi `k3.2-flash`**（客户端外壳为 Claude Code CLI `2.1.357` 与 Codex CLI `0.180.0`，**不代表 Anthropic Claude 或 OpenAI GPT 模型的表现**）。各完成 12 任务 × 自然/显式共 24 次独立运行，官方 `evals/score.mjs` 输出 `status: "scored"`、`realClientVerification: "recorded"`、`blockers: []`：Claude Code 端执行覆盖率与路由正确率均为 24/24（100%），Codex 端执行覆盖率 20/24（83.33%，E02 两次构建未验证、E10 显式测试被沙箱拒绝执行、E06b 自然未走复验），路由正确率 23/24（95.83%）。规则验证覆盖率按「有明确证据才计入分子」口径分别为 55.68%（49/88）与 37.5%（33/88），未验证规则均保留在分母。E08「无可用浏览器」降级场景另在外层沙箱隔离（禁读宿主 Playwright/缓存、禁执行浏览器二进制）下统一补测通过：两端 4 次均为只读 `review`，官方脚本报告 `engine: null`、浏览器相关规则如实标为 `not_verified` 且业务源码零改动（替换前的非沙箱记录因借用宿主浏览器或新下载浏览器不计入降级结论）。记录指标与汇总成功只代表证据可复核，发布验收仍需审阅未验证项与适用环境限制。
+## 文档导航
 
-## 统一验证
+| 文档 | 内容 |
+| --- | --- |
+| [SKILL.md](SKILL.md) | Agent 任务入口与阶段路由 |
+| [Init](references/workflows/init.md) | 设计系统初始化、应用接入与冲突处理 |
+| [Design](references/workflows/design.md) | 页面方案、组件选择和交互状态 |
+| [Build](references/workflows/build.md) | 前端实现与修改边界 |
+| [Review](references/workflows/review.md) | 浏览器取证、规则判读与复验 |
+| [Update](references/workflows/update.md) | 本地更新比较与冲突报告 |
+| [资产加载策略](references/policies/asset-loading.md) | 设计资产的选择与加载顺序 |
+
+## 开发与验证
+
+以下命令面向维护者，不是使用 Design Kit 的前置步骤：
 
 ```sh
 node --test evals/*.test.mjs
@@ -95,4 +188,14 @@ node evals/integration.mjs --offline
 git diff --check
 ```
 
-集成检查在独立临时目录里安装依赖、构建工作台和项目列表，注入颜色问题后修复并复验。可追加 `--offline` 复用 npm 缓存、`--keep` 保留临时目录。浏览器检查未完成时退出码为 3。缺少真实双客户端验证（或评分器未输出双端 `recorded`）时只能报告开发完成，不能报告发布验收通过；评分器输出 `scored` 也不替代对失败项、未验证项与模型后端边界的人工判断。自然语言试跑参见[验收说明](evals/rubric.md)。
+开发计划、验证记录和双客户端评估已独立保存：
+
+- [验收口径与评估方法](evals/rubric.md)
+- [M1–M5 验证记录](docs/m1-m5-verification-20261223.md)
+- [双客户端试跑记录](docs/m5-client-trials-20261224.md)
+
+评估结果只代表对应提交、模型后端和运行环境中的证据，不应作为所有环境的统一效果承诺。
+
+## License
+
+[MIT](LICENSE) © 2026 RONGJIE YE
