@@ -51,4 +51,18 @@ test("COMP-001 and inspect-components follow subset semantics with business comp
   for (const item of declared) {
     assert.ok(found.some((c) => c.path === item.path && c.exports.includes(item.name)));
   }
+
+  const imported = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const m = await import(${JSON.stringify("file://" + join(kit, "scripts/inspect-components.mjs"))});
+       if (typeof m.inspectComponents !== "function") process.exit(1);
+       const r = m.inspectComponents(${JSON.stringify(app)});
+       process.stdout.write(JSON.stringify({ count: r.components.length }));`,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(imported.status, 0, imported.stderr);
+  assert.deepEqual(JSON.parse(imported.stdout), { count: 2 });
 });

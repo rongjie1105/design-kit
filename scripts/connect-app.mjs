@@ -12,20 +12,24 @@ const json = (data) => JSON.stringify(data, null, 2) + "\n";
 
 // A pre-existing package.json is only compatible when every dependency version matches the
 // showcase lockfile and scaffold scripts are not overridden. Unrelated fields and custom scripts survive.
-function mergePackageJson(existing, target) {
+function packageMergeIssues(existing, target) {
+  const issues = [];
   for (const section of ["dependencies", "devDependencies"]) {
     for (const [name, version] of Object.entries(existing[section] ?? {})) {
-      if (target[section]?.[name] !== version) return null;
+      if (target[section]?.[name] === version) continue;
+      issues.push(
+        target[section]?.[name] === undefined
+          ? `${section}.${name}: "${version}" is not in the scaffold lockfile`
+          : `${section}.${name}: version "${version}" differs from scaffold "${target[section][name]}"`,
+      );
     }
   }
   const scripts = existing.scripts ?? {};
   for (const key of ["dev", "check", "build", "preview"]) {
-    if (scripts[key] !== undefined && scripts[key] !== target.scripts[key]) return null;
+    if (scripts[key] !== undefined && scripts[key] !== target.scripts[key])
+      issues.push(`scripts.${key}: "${scripts[key]}" overrides scaffold "${target.scripts[key]}"`);
   }
-  return {
-    ...target,
-    scripts: { ...scripts, ...target.scripts },
-  };
+  return issues;
 }
 
 export function connect(root, apply = false) {
@@ -85,19 +89,24 @@ export function connect(root, apply = false) {
   const pkgFile = path.join(root, "package.json");
   let packageBefore = null;
   let mergedPkg = pkg;
+  let packageIssues = [];
   if (fs.lstatSync(pkgFile, { throwIfNoEntry: false })) {
     const stat = fs.lstatSync(pkgFile);
-    let compatible = stat.isFile() && !stat.isSymbolicLink();
     let existing = null;
+    let parseable = stat.isFile() && !stat.isSymbolicLink();
     try {
-      if (compatible) existing = readObject(pkgFile);
+      if (parseable) existing = readObject(pkgFile);
     } catch {
-      compatible = false;
+      parseable = false;
     }
-    const merged = compatible ? mergePackageJson(existing, pkg) : null;
-    if (merged) {
+    packageIssues = parseable
+      ? packageMergeIssues(existing, pkg)
+      : [
+          "package.json must be a regular, non-symlink file containing a valid JSON object",
+        ];
+    if (!packageIssues.length) {
       packageBefore = fs.readFileSync(pkgFile, "utf8");
-      mergedPkg = merged;
+      mergedPkg = { ...pkg, scripts: { ...(existing.scripts ?? {}), ...pkg.scripts } };
     }
   }
   const conflicts = fs.readdirSync(root).filter((f) => {
@@ -108,6 +117,10 @@ export function connect(root, apply = false) {
     return {
       status: "existing_project",
       conflicts,
+      ...(packageIssues.length ? { packageJsonConflicts: packageIssues } : {}),
+      remediation: packageIssues.length
+        ? "Align the listed package.json fields with the scaffold lockfile/scripts and retry, or run init-project.mjs TARGET --with-app --apply in a clean directory without a conflicting package.json."
+        : "Move or adapt the conflicting entries listed in conflicts before scaffolding; connect-app never overwrites existing engineering files.",
       action: "Inspect and adapt in place, without scaffolding.",
     };
 

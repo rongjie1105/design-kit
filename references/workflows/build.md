@@ -8,7 +8,7 @@
 node "$KIT/scripts/inspect-components.mjs" "$APP"
 ```
 
-脚本静态查找常见 components 目录、TS/JS paths 通配别名及 components.json 指定目录，输出 aliases、components 和 warnings。每项包含源码相对路径、导出名与候选导入路径。它不执行工程配置。继承配置、动态别名、星号转导出、非常规目录、框架专用单文件组件等需人工核实。零结果或无导入路径时搜索工程实际用法。脚本失败时直接检查源码，说明缺失信息。
+脚本静态查找常见 components 目录、TS/JS paths 通配别名及 components.json 指定目录，输出 aliases、components 和 warnings。脚本也可被 import（`import { inspectComponents } from ".../inspect-components.mjs"`），不会触发 CLI。每项包含源码相对路径、导出名与候选导入路径。它不执行工程配置。继承配置、动态别名、星号转导出、非常规目录、框架专用单文件组件等需人工核实。零结果或无导入路径时搜索工程实际用法。脚本失败时直接检查源码，说明缺失信息。
 
 ## 实现顺序
 

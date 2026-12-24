@@ -75,7 +75,10 @@ test("compatible package.json merges scripts while incompatible package.json sti
   };
   // Overriding a scaffold script or lockfile version is rejected.
   fs.writeFileSync(path.join(app, "package.json"), JSON.stringify(custom));
-  assert.equal(cli("connect-app.mjs", [app], 2).status, "existing_project");
+  const rejected = cli("connect-app.mjs", [app], 2);
+  assert.equal(rejected.status, "existing_project");
+  assert.ok(rejected.packageJsonConflicts.some((s) => s.includes("scripts.build")));
+  assert.ok(rejected.remediation.includes("package.json"));
 
   fs.writeFileSync(
     path.join(app, "package.json"),

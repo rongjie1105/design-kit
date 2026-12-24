@@ -29,7 +29,7 @@ npm run preview
 
 也可以把资产初始化与脚手架合并为一条幂等命令：`node "$KIT/scripts/init-project.mjs" "$APP" --agent claude --with-app --apply`（不加 `--apply` 时预览资产；首次预览尚未生成 `design-system` 时脚手架部分返回 `pending_init`，落盘后可单独运行 `connect-app.mjs` 预览）。脚本也导出 `planConnect(root)` / `applyConnect(root)`（`connect-app.mjs`）与 `init(root, agent, apply, withApp)`（`init-project.mjs`）、`detect(target, stage, system)`（`detect-project.mjs`），可直接 import 调用而无需起子进程。
 
-预览后核实基础依赖与授权再落盘。脚手架生成的 `package.json` 保留 `dev`、`check`、`build` 和 `preview`（不写入依赖 showcase 目录的 `test` 脚本）。`connect-app` 允许目录中已存在 `.claude`、`.agents`、`.codex`、`.vscode` 等工具目录和 `*.zip` 归档；若已存在 `package.json`，当其依赖版本与脚手架锁文件一致且未改写脚手架脚本时会合并 `scripts` 并幂等覆盖生成（预览中 `packageJsonMerged: true`），否则仍返回 `existing_project` 拒绝覆盖。组件复制到业务源码，样式引用本地 design-system，保留许可。脚手架已存在不表示当前应用可运行。依赖安装失败时保留生成结果，报告可重试命令。
+预览后核实基础依赖与授权再落盘。脚手架生成的 `package.json` 保留 `dev`、`check`、`build` 和 `preview`（不写入依赖 showcase 目录的 `test` 脚本）。`connect-app` 允许目录中已存在 `.claude`、`.agents`、`.codex`、`.vscode` 等工具目录和 `*.zip` 归档；若已存在 `package.json`，当其依赖版本与脚手架锁文件一致且未改写脚手架脚本时会合并 `scripts` 并幂等覆盖生成（预览中 `packageJsonMerged: true`），否则仍返回 `existing_project` 拒绝覆盖；若与 `package.json` 有关，`packageJsonConflicts` 会列出具体不匹配的依赖版本或脚本字段，`remediation` 给出处理建议。组件复制到业务源码，样式引用本地 design-system，保留许可。脚手架已存在不表示当前应用可运行。依赖安装失败时保留生成结果，报告可重试命令。
 
 已有工程用 inspect-components.mjs 核对实际导入与别名。沿用原组件、主题和包管理器，按授权仅补齐业务所需组件、依赖与样式。检查工作区、TypeScript、Lint 和样式扫描范围，排除继承的 Showcase。未经批准不替换现有主题或库。将已核实的路径记录到 project.json 的 theme 和 components，保留原有 files 和 source。
 
