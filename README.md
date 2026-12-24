@@ -34,18 +34,61 @@ Design Kit 面向 Web UI 任务，不处理纯后端、基础设施或与界面�
 
 ## 安装
 
+Design Kit 支持两种安装方式：只想在 Codex 或 Claude Code 中直接使用 Skill，选「方式一」；需要阅读源码、修改开发或运行测试，选「方式二」。
+
+### 方式一：单独下载 Skill 包（推荐，无需克隆源码）
+
+从 GitHub Release 下载打包好的 `design-kit.zip`（已包含 `SKILL.md`、`scripts/`、`references/`、`assets/` 等全部运行时文件，解压后即可用，无需 `npm install`）：
+
+- 浏览器下载：打开 [最新 Release 页面](https://github.com/rongjie1105/design-kit/releases/latest)，下载附件 `design-kit.zip`。
+- 命令行下载（需要本机已安装 GitHub CLI）：
+
+  ```sh
+  # 私有仓库需先执行 gh auth login 登录有权限的账号
+  gh release download --repo rongjie1105/design-kit --pattern design-kit.zip
+  ```
+
+  仓库公开后也可以直接用 `curl -fL -o design-kit.zip https://github.com/rongjie1105/design-kit/releases/latest/download/design-kit.zip` 下载。
+
+下载后解压，把顶层的 `design-kit/` 目录整体复制到对应客户端的全局 skills 目录：
+
+```sh
+unzip design-kit.zip
+
+# Claude Code 全局 Skill（所有项目可用）
+mkdir -p ~/.claude/skills
+cp -R design-kit ~/.claude/skills/design-kit
+
+# Codex 全局 Skill（所有项目可用）
+mkdir -p ~/.agents/skills
+cp -R design-kit ~/.agents/skills/design-kit
+```
+
+安装后确认路径为下面这样的两层结构（不要多套一层 `design-kit/design-kit/`，也不要只复制 `SKILL.md` 单文件）：
+
+- Claude Code：`~/.claude/skills/design-kit/SKILL.md`
+- Codex：`~/.agents/skills/design-kit/SKILL.md`（Codex 官方用户级目录；部分版本也会读取 `~/.codex/skills/design-kit`）
+
+只需要其中一个客户端就只执行对应的 `cp` 命令。若只想在某个业务项目中启用，也可以改为复制到项目根目录的 `.claude/skills/design-kit` 或 `.agents/skills/design-kit`。
+
+安装完成后重启 Claude Code 或 Codex 会话使其重新扫描 Skill。之后可以直接按名称调用：Claude Code 中输入 `/design-kit` 或在任务中说明「使用 design-kit skill」；Codex 中输入 `/skills` 确认已识别，或输入 `$design-kit` 显式调用。未手动指定时，匹配 UI 设计、前端实现和评审的 `description` 也会触发自动加载。
+
+此方式下，将 `KIT` 记为全局安装路径（`~/.claude/skills/design-kit` 或 `~/.agents/skills/design-kit` 的展开绝对路径，例如 `$HOME/.claude/skills/design-kit`），业务项目的绝对路径记为 `APP`。下文命令中的 `/path/to/design-kit` 和 `/path/to/app` 均需替换为对应实际路径。
+
+### 方式二：从源码安装（适合修改开发）
+
 ```sh
 git clone https://github.com/rongjie1105/design-kit.git
 cd design-kit
 ```
 
-将本仓库的绝对路径记为 `KIT`，业务项目的绝对路径记为 `APP`。下文命令中的 `/path/to/design-kit` 和 `/path/to/app` 均需替换为实际路径。
+此方式下，将本仓库的绝对路径记为 `KIT`（即上面 `cd design-kit` 后的目录），业务项目的绝对路径记为 `APP`。源码方式默认通过绝对路径读取 `SKILL.md`（见下文快速开始）；如果也希望像方式一一样被客户端按 Skill 自动发现，可以把整个仓库目录复制或软链接到 `~/.claude/skills/design-kit` 或 `~/.agents/skills/design-kit`，软链接方式下 `KIT` 填写链接指向的仓库真实路径。
 
 ## 快速开始：在现有项目中完成页面
 
 ### 1. 让 Agent 加载 Design Kit
 
-把下面这段任务说明交给 Coding Agent：
+把下面这段任务说明交给 Coding Agent（将 `/path/to/design-kit/SKILL.md` 换成你的 `KIT` 路径加 `/SKILL.md`；已安装到全局 skills 目录时，也可以直接写「使用 design-kit skill（Codex 用 `$design-kit`）」而省略路径）：
 
 ```text
 请读取 /path/to/design-kit/SKILL.md，并在 /path/to/app 中设计并实现项目列表页。
@@ -118,7 +161,7 @@ npm run preview
 
 ## 评审实际业务页面
 
-先按目标项目的方式启动业务页面，再从 Design Kit 仓库运行：
+先按目标项目的方式启动业务页面，再在任意目录通过 `KIT` 的绝对路径运行评审脚本：
 
 ```sh
 node /path/to/design-kit/scripts/browser-review.mjs http://127.0.0.1:5173 \
