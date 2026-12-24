@@ -40,15 +40,14 @@ Design Kit 支持两种安装方式：只想在 Codex 或 Claude Code 中直接�
 
 从 GitHub Release 下载打包好的 `design-kit.zip`（已包含 `SKILL.md`、`scripts/`、`references/`、`assets/` 等全部运行时文件，解压后即可用，无需 `npm install`）：
 
-- 浏览器下载：打开 [最新 Release 页面](https://github.com/rongjie1105/design-kit/releases/latest)，下载附件 `design-kit.zip`。
-- 命令行下载（需要本机已安装 GitHub CLI）：
+- 命令行下载（无需登录，自动获取最新正式版）：
 
   ```sh
-  # 私有仓库需先执行 gh auth login 登录有权限的账号
-  gh release download --repo rongjie1105/design-kit --pattern design-kit.zip
+  curl -fL -o design-kit.zip https://github.com/rongjie1105/design-kit/releases/latest/download/design-kit.zip
   ```
 
-  仓库公开后也可以直接用 `curl -fL -o design-kit.zip https://github.com/rongjie1105/design-kit/releases/latest/download/design-kit.zip` 下载。
+- 浏览器下载：打开 [最新 Release 页面](https://github.com/rongjie1105/design-kit/releases/latest)，下载附件 `design-kit.zip`。
+- 使用 GitHub CLI 备选下载：`gh release download --repo rongjie1105/design-kit --pattern design-kit.zip`。
 
 下载后解压，把顶层的 `design-kit/` 目录整体复制到对应客户端的全局 skills 目录：
 
