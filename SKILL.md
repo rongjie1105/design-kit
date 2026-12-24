@@ -17,8 +17,8 @@ description: >-
 | 用户目标 | 执行顺序 |
 | --- | --- |
 | 初始化或继承项目设计系统 | [Init](references/workflows/init.md) |
-| 只要方案、交互设计或先做评估 | [Design](references/workflows/design.md) · Full，交付方案后停止 |
-| 实现新页面或多页面流程 | Design → [Build](references/workflows/build.md) → [Review](references/workflows/review.md) |
+| 只要方案、交互设计或先做评估，或要求「设计」页面/首页而未明确要求实现 | [Design](references/workflows/design.md) · Full，交付方案后停止 |
+| 明确要求实现、开发或新增可运行的新页面/多页面流程 | Design → [Build](references/workflows/build.md) → [Review](references/workflows/review.md) |
 | 调整已有页面、控件或样式 | Build → 局部 Review |
 | 只评审 UI | Review，保留源码 |
 | 评审并修复 | Review → Build → Review，复查原失败项和受影响路径 |
@@ -34,6 +34,7 @@ description: >-
    ```sh
    node "$KIT/scripts/detect-project.mjs" "$TARGET" --stage "$STAGE"
    ```
+   发现返回 `ambiguous` 或存在多个业务应用候选时，只能用用户明确指定的路径、本次变更文件或用户点名消歧；不得凭目录名、应用定位或占位标题猜测目标。消歧前只列出业务候选（排除 Showcase 与设计系统示例目录）并请用户确认目标，停止在发现/路由阶段：不进入完整方案、Build 或任何文件写入。目标应用已唯一但仅要求「设计」时，同样停在 Design，不改业务源码。
 3. 按顺序读取本阶段返回的规范，转阶段时只补充新内容。发生路径、清单或文件变更时重新发现。不要把参考组件、示例安装状态或历史验收当作当前应用的事实。
 4. 在任何可能修改文件或数据的阶段，先检查[修改边界](references/policies/modification-policy.md)。评审优先使用 Playwright，按实际能力记录证据。
 

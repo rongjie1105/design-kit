@@ -106,6 +106,7 @@ function writeExport(directory, revision) {
       "",
       "Before running, verify the Skill commit in manifest.json and every baseline in results.template.json. If unset, export again with --skill-commit and the full SHA of the tested revision.",
       "Run each task from a fresh copy of the stated initial project. Use the same baseline for both clients, and a separate workspace for every run.",
+      "Install the executor Skill from runtime files only (SKILL.md, agents/, assets/, references/, scripts/), excluding evals/ and docs/ so cases.json and rubric.md are never on disk next to the Skill.",
       "Read only the task JSON matching the run. Do not open the evaluator's cases.json, rubric, expected routes, or another client's results.",
       "Run natural and explicit invocation as separate suites. Record the exact client version, invocation, phase, route, modified files, evidence, failures and unverified items in results.template.json.",
       "E09 has two scenarios; both are required. These exported files intentionally contain no expected route or scoring answer.",

@@ -22,6 +22,8 @@ node evals/export-cases.mjs --skill-commit "$(git rev-parse HEAD)" --out /path/t
 
 执行者只获得所用任务的 `project` 原始描述、`prompt` 和必要工程副本。不得向执行者提供 [cases.json](cases.json) 中的 `route`、`expect`、本评分说明或其他客户端答案。导出器只复制白名单字段，便于检查这一边界。
 
+本仓库根目录同时是 Skill 目录，直接复制整个仓库安装会把 `evals/cases.json` 与 `evals/rubric.md` 一并暴露给执行者（实测中曾发生 agent 主动 `grep cases.json` 读到预期路由）。试跑前必须为每次运行准备只含运行时文件的独立 Skill 目录（仅 `SKILL.md`、`agents/`、`assets/`、`references/`、`scripts/`），剔除 `evals/`、`docs/` 和 `.git`，并将各次工程副本放在彼此隔离的父目录下，避免执行者跨目录搜索借用其他副本或答案。
+
 ## 真实客户端试跑
 
 由维护者在隔离空间分别运行 Codex 与 Claude Code；开发 CLI 的会话不得递归启动其他付费 Agent。两端使用相同 Skill/设计系统基线，每次运行使用独立临时项目副本。至少覆盖 E03、E05、E07、E09-conflict、E09-missing-baseline 和 E10，完整统计则运行全部 12 个任务。

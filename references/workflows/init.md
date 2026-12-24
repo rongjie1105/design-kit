@@ -28,6 +28,12 @@ npm run build
 
 已有工程用 inspect-components.mjs 核对实际导入与别名。沿用原组件、主题和包管理器，按授权仅补齐业务所需组件、依赖与样式。检查工作区、TypeScript、Lint 和样式扫描范围，排除继承的 Showcase。未经批准不替换现有主题或库。将已核实的路径记录到 project.json 的 theme 和 components，保留原有 files 和 source。
 
+### 构建前置检查
+
+运行 `npm run build`、`npm run check` 或 `tsc` 前，先检查目标应用的依赖安装状态（如 `node_modules/.bin/tsc`、`node_modules/.bin/vite` 是否存在，以及主题样式所依赖的包是否已安装）。缺失时先在 `$APP` 内按项目包管理器与锁文件安装：npm 工程有 `package-lock.json` 用 `npm ci`，无锁文件用 `npm install`（离线环境可加 `--offline` 复用缓存），其他包管理器按其锁文件对应命令执行。禁止在 `node_modules` 缺失时直接运行构建后把 `tsc/vite: command not found` 当作工程失败。
+
+若用户不允许安装依赖或安装本身失败，保留现场并如实报告原因与可重试命令，工程构建与页面渲染标记为未验证（`not_verified`），不把未执行说成通过或源码缺陷。
+
 ## 交付
 
-分别说明资产校验、工程构建与实际页面验证结果。新工程用 Playwright 检查工作台标题、深色模式切换和键盘焦点。已有项目选择真实路由验证。未采集到证据的项目保留未验证状态。
+分别说明资产校验、工程构建与实际页面验证结果。新工程用 Playwright 检查工作台标题、深色模式切换和键盘焦点。已有项目先确认依赖已安装并完成构建，再选择真实路由验证。未采集到证据的项目保留未验证状态。
