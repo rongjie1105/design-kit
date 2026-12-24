@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { defaultAssets, validateAssets } from "./validate-assets.mjs";
+import { defaultAssets, validateAssets, managedFiles, differences } from "./validate-assets.mjs";
 import { readObject } from "./design-system.mjs";
 
 const template = fileURLToPath(new URL("../assets/templates/react", import.meta.url));
@@ -50,7 +50,7 @@ export function connect(root, apply = false) {
   if (
     info.source?.name !== source.name ||
     info.source.version !== source.version ||
-    Object.keys(source.files).some((f) => source.files[f] !== current.files[f])
+    differences(managedFiles(source.files), managedFiles(current.files)).length
   ) {
     throw new Error(
       "Expected unchanged default assets. Inspect project differences before integrating.",
