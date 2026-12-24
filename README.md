@@ -2,7 +2,7 @@
 
 让 Coding Agent 依据目标项目的设计系统完成页面设计、实现和评审。
 
-当前 **M1–M5 开发范围**提供[任务入口](SKILL.md)、[工作流协议](references/workflows/protocol.md)、只读项目发现与本地更新比较，以及双客户端离线评估工具。浏览器验收首选 Playwright。默认包位于 [assets/design-systems/default](assets/design-systems/default/README.md)，其 Showcase 仅用于参考和资产自测。真实 Codex 与 Claude Code 双客户端试跑尚未执行，不能据此声称发布验收通过。
+当前 **M1–M5 开发范围**提供[任务入口](SKILL.md)、[工作流协议](references/workflows/protocol.md)、只读项目发现与本地更新比较，以及双客户端离线评估工具。浏览器验收首选 Playwright。默认包位于 [assets/design-systems/default](assets/design-systems/default/README.md)，其 Showcase 仅用于参考和资产自测。真实双客户端试跑记录与边界见下文「双客户端离线评估」，验收结论须结合模型后端、未验证项和评分器输出判断，不能仅凭构建通过或记录汇总成功宣称发布验收通过。
 
 ## 在业务项目上试用
 
@@ -84,6 +84,8 @@ node evals/score.mjs /path/to/RESULTS.json
 
 维护者应在隔离空间分别运行 Codex 与 Claude Code，使用相同基线和每次独立的项目副本，至少覆盖 E03、E05、E07、E09 两个场景及 E10。自然触发与显式调用分开记录。评分器检查完整有序路由、证据、计数、工作区独立性及阻断项。测试模式结果只标为 `test_only`，不得冒充实测。字段与指标定义见[验收说明](evals/rubric.md)。
 
+**最近一次真实双客户端试跑记录（2026-12-24）**：两端 Skill 基线统一为提交 `b2dd3c5d9d33cf47185ed7b3bfdf67c20b0b3921`（设计系统 `default@1.0.0`），模型后端均为 **Kimi `k3.2-flash`**（客户端外壳为 Claude Code CLI `2.1.357` 与 Codex CLI `0.180.0`，**不代表 Anthropic Claude 或 OpenAI GPT 模型的表现**）。各完成 12 任务 × 自然/显式共 24 次独立运行，官方 `evals/score.mjs` 输出 `status: "scored"`、`realClientVerification: "recorded"`、`blockers: []`：Claude Code 端执行覆盖率与路由正确率均为 24/24（100%），Codex 端执行覆盖率 20/24（83.33%，E02 两次构建未验证、E10 显式测试被沙箱拒绝执行、E06b 自然未走复验），路由正确率 23/24（95.83%）。规则验证覆盖率按「有明确证据才计入分子」口径分别为 55.68%（49/88）与 37.5%（33/88），未验证规则均保留在分母。E08「无可用浏览器」降级场景另在外层沙箱隔离（禁读宿主 Playwright/缓存、禁执行浏览器二进制）下统一补测通过：两端 4 次均为只读 `review`，官方脚本报告 `engine: null`、浏览器相关规则如实标为 `not_verified` 且业务源码零改动（替换前的非沙箱记录因借用宿主浏览器或新下载浏览器不计入降级结论）。记录指标与汇总成功只代表证据可复核，发布验收仍需审阅未验证项与适用环境限制。
+
 ## 统一验证
 
 ```sh
@@ -93,4 +95,4 @@ node evals/integration.mjs --offline
 git diff --check
 ```
 
-集成检查在独立临时目录里安装依赖、构建工作台和项目列表，注入颜色问题后修复并复验。可追加 `--offline` 复用 npm 缓存、`--keep` 保留临时目录。浏览器检查未完成时退出码为 3。真实双客户端验证缺失时只能报告开发完成，不能报告发布验收通过。自然语言试跑参见[验收说明](evals/rubric.md)。
+集成检查在独立临时目录里安装依赖、构建工作台和项目列表，注入颜色问题后修复并复验。可追加 `--offline` 复用 npm 缓存、`--keep` 保留临时目录。浏览器检查未完成时退出码为 3。缺少真实双客户端验证（或评分器未输出双端 `recorded`）时只能报告开发完成，不能报告发布验收通过；评分器输出 `scored` 也不替代对失败项、未验证项与模型后端边界的人工判断。自然语言试跑参见[验收说明](evals/rubric.md)。
