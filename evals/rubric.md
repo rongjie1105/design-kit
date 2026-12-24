@@ -15,8 +15,10 @@
 node evals/export-cases.mjs
 
 # 生成 manifest、tasks/*.json、执行者说明和结果模板；目录必须新建或为空
-node evals/export-cases.mjs --out /path/to/export
+node evals/export-cases.mjs --skill-commit "$(git rev-parse HEAD)" --out /path/to/export
 ```
+
+仅在受测文件与 HEAD 一致时使用上述命令。其他情况下请填入受测版本的完整提交 SHA。导出器将该值写入清单和结果模板的全局及两端基线。未指定时保留 `REPLACE_WITH_SKILL_COMMIT`，只供预览。评分前核对所有 `skillCommit` 和 `designSystem`（名称@版本）与受测副本一致。
 
 执行者只获得所用任务的 `project` 原始描述、`prompt` 和必要工程副本。不得向执行者提供 [cases.json](cases.json) 中的 `route`、`expect`、本评分说明或其他客户端答案。导出器只复制白名单字段，便于检查这一边界。
 
@@ -49,7 +51,9 @@ node evals/export-cases.mjs --out /path/to/export
 | `ruleVerification` | `verified / applicable` | 有证据的已验证规则数 / 适用规则数；未验证留在分母 |
 | `predefinedIssues` | `identified / present` | 有证据定位的预置问题数 / 预置问题总数 |
 
-缺少记录或证据不得记为通过。没有证据时，该记录的路由和完成覆盖为零，三项分子也为零，已声明的适用分母仍保留。没有适用对象时分子和分母均为零，汇总显示 `N/A`，不显示 100%。
+缺少有效证据、基线缺失或与套件不一致、工作区路径无效或重复时，受影响记录的路由和完成覆盖为零，三项分子也为零，已声明的适用分母仍保留。复用同一工作区的所有记录均受影响。没有适用对象时分子和分母均为零，汇总显示 `N/A`。
+
+评分器去掉首尾空白后识别占位符，按绝对路径规范化重复分隔符、`.` 和 `..`。离线评分不打开证据文件，也不解析其他机器上的符号链接。维护者需核对证据内容和各次运行的实际目录。
 
 ## 离线汇总
 

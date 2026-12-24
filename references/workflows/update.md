@@ -16,7 +16,7 @@ node "$KIT/scripts/check-update.mjs" "$APP"
 node "$KIT/scripts/check-update.mjs" "$APP" --candidate "/path/to/local/design-system"
 ```
 
-`TARGET` 必须是业务应用根目录。脚本查找距应用最近的 `design-system/project.json`；显式候选必须是本地设计系统目录，而不是业务应用、压缩包或 URL。
+`TARGET` 必须是业务应用根目录。脚本沿用项目发现的范围，在 Git 仓库、工作区或最近的项目标记处停止向上查找。只检查最近的 `design-system/`，缺少接入记录时不会转用上级系统。显式候选必须是本地设计系统目录，候选根目录本身也不能是符号链接。
 
 - 只有 `source.name` 为 `default` 的继承项目，省略 `--candidate` 时才使用当前 Skill 自带的默认包。
 - 自建系统必须明确提供候选；否则只报告当前版本、文件数和可确定的本地差异，不套用默认包升级建议。
@@ -42,7 +42,7 @@ node "$KIT/scripts/check-update.mjs" "$APP" --candidate "/path/to/local/design-s
 
 - `conflict` 只暂停受影响文件的后续升级讨论，不自动选择本端或候选端。列出本地与候选各自的变更类型、原因和影响范围。
 - `overrides/project.md` 等项目覆盖始终保留；发生差异时列入 `manualReview`，由维护者核对已批准例外。业务组件和指令区块不在资产合并范围内。
-- 缺少 `project.json` 时报告 `missing_baseline`，无法判断改动归属；即使能提供本地和候选两个目录，也不能把未知当成无变化。
+- 缺少 `project.json`、`files` 摘要表为空或表中没有初始化时的 `manifest.json` 摘要时，报告 `missing_baseline`，退出 3，不判断文件归属。基线完整时，即使当前清单被删除也能比较。
 - 自建系统缺候选报告 `candidate_required_for_custom_system`；候选身份与基线来源不一致报告 `candidate_identity_mismatch`。
 - 缺设计系统、缺基线、缺必要候选或身份不匹配退出 3。非法参数、无效摘要、路径越界、符号链接或候选校验失败退出 1，保留现场。
 

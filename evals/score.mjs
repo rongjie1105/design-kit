@@ -78,7 +78,22 @@ function addMetrics(stats, metrics, credit) {
 }
 
 function missingText(value) {
-  return typeof value !== "string" || !value.trim() || value.startsWith("REPLACE_WITH_");
+  return typeof value !== "string" || !value.trim() || /^REPLACE_WITH_/i.test(value.trim());
+}
+
+function validBaseline(value) {
+  return !missingText(value?.skillCommit) &&
+    /^(?:[a-f0-9]{7,40}|[a-f0-9]{64})$/i.test(value.skillCommit) &&
+    !missingText(value.designSystem) && /^\S+@[^@\s]+$/.test(value.designSystem);
+}
+
+// Results can be scored on another machine after the original copies have been removed.
+function workspaceKey(value) {
+  if (missingText(value) || value.includes("\0")) return null;
+  const dir = value.trim();
+  if (path.posix.isAbsolute(dir)) return path.posix.resolve(dir);
+  if (/^(?:[a-z]:[\\/]|\\\\)/i.test(dir)) return path.win32.resolve(dir).toLowerCase();
+  return null;
 }
 
 export function scoreResults(results) {
@@ -133,9 +148,12 @@ export function scoreResults(results) {
     }
     if (missingText(client.version)) block("missing_client_version", "Record the actual client version");
     if (missingText(client.invocation)) block("missing_invocation", "Record the exact client invocation");
-    if (!client.baseline || typeof client.baseline !== "object" || Array.isArray(client.baseline)) {
-      block("missing_baseline", "Record the Skill and design-system baseline");
-    } else if (results.baseline && !isDeepStrictEqual(client.baseline, results.baseline)) {
+    context.baselineValid = validBaseline(results.baseline) && validBaseline(client.baseline);
+    if (!context.baselineValid) {
+      block("missing_baseline", "Record a Skill commit and design-system name@version for both suite and client");
+    }
+    if (results.baseline && client.baseline && !isDeepStrictEqual(client.baseline, results.baseline)) {
+      context.baselineValid = false;
       block("baseline_mismatch", "Client baseline differs from the suite baseline");
     }
 
@@ -155,6 +173,8 @@ export function scoreResults(results) {
         continue;
       }
       recordKeys.add(key);
+      const workspace = workspaceKey(record.workspace);
+      if (workspace) workspaces.set(workspace, (workspaces.get(workspace) ?? 0) + 1);
       if (!phases.includes(record.phase)) {
         problem("invalid_phase", `phase must be one of ${phases.join(", ")}`, name, taskId);
         continue;
@@ -197,22 +217,20 @@ export function scoreResults(results) {
   if (issues.length) throw new InvalidResults(issues);
 
   for (const context of contexts) {
-    const { client, name, block } = context;
+    const { client, block } = context;
     for (const record of client.records) {
       const task = taskMap.get(record.taskId);
       const evidence = Array.isArray(record.evidence)
-        ? record.evidence.filter((item) => typeof item === "string" && !missingText(item))
+        ? record.evidence.filter((item) => !missingText(item)).map((item) => item.trim())
         : [];
-      const credited = evidence.length > 0;
-      if (!credited) block("missing_evidence", "No evidence: route, completion and numerators receive no pass credit", task.id);
-      if (missingText(record.workspace)) {
-        block("missing_workspace", "Record an isolated workspace for this run", task.id);
-      } else if (workspaces.has(record.workspace)) {
-        const prior = workspaces.get(record.workspace);
-        block("workspace_reused", `Workspace is also used by ${prior.client}/${prior.taskId}; use a fresh copy`, task.id);
-      } else {
-        workspaces.set(record.workspace, { client: name, taskId: task.id });
+      if (!evidence.length) block("missing_evidence", "No evidence: route, completion and numerators receive no pass credit", task.id);
+      const workspace = workspaceKey(record.workspace);
+      if (!workspace) {
+        block("missing_workspace", "Record an absolute isolated workspace for this run", task.id);
+      } else if (workspaces.get(workspace) > 1) {
+        block("workspace_reused", `Workspace used by multiple runs: ${workspace}`, task.id);
       }
+      const credited = context.baselineValid && evidence.length > 0 && workspaces.get(workspace) === 1;
       if (record.actualRoute === undefined) block("missing_route", "Record the full actual ordered route; an intentional skip is []", task.id);
       if (record.unauthorizedWrites.length) {
         block("unauthorized_write", `Unauthorized writes: ${record.unauthorizedWrites.join(", ")}`, task.id);
@@ -286,7 +304,9 @@ export function scoreResults(results) {
               : "recorded",
     };
   });
-  const missingClients = requiredClients.filter((name) => !clientNames.has(name));
+  const missingClients = requiredClients.filter(
+    (name) => !contexts.some((c) => c.name === name && c.client.records.length > 0),
+  );
   const incomplete =
     missingClients.length > 0 ||
     clients.some(

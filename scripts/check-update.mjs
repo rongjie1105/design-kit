@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { defaultAssets, inventory, validateAssets } from "./validate-assets.mjs";
 import { exists, readObject, within } from "./design-system.mjs";
+import { parents, projectScope } from "./project-scope.mjs";
 
 const kitRoot = fs.realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 const digest = /^[0-9a-f]{64}$/;
@@ -36,6 +37,7 @@ function safeRelative(key) {
 }
 
 function baselineFiles(record) {
+  if (record.files == null) return null;
   if (!record.files || typeof record.files !== "object" || Array.isArray(record.files)) {
     throw new InputError("project.json files must be an object");
   }
@@ -47,7 +49,8 @@ function baselineFiles(record) {
     }
     files[key] = value;
   }
-  return files;
+  // Every successfully initialized system had a manifest, even if it is now deleted.
+  return Object.hasOwn(files, "manifest.json") ? files : null;
 }
 
 function assertSafeTree(root) {
@@ -74,8 +77,7 @@ function findSystem(target) {
   const root = fs.realpathSync(target);
   if (!fs.statSync(root).isDirectory()) throw new InputError("TARGET must be a directory");
   if (within(kitRoot, root)) throw new InputError("TARGET must be a business application, not the Skill");
-  let dir = root;
-  for (;;) {
+  for (const dir of projectScope(parents(root))) {
     const candidate = path.join(dir, "design-system");
     if (exists(candidate)) {
       const info = fs.lstatSync(candidate);
@@ -84,10 +86,6 @@ function findSystem(target) {
       }
       return { application: root, root: fs.realpathSync(candidate) };
     }
-    if (exists(path.join(dir, ".git"))) break;
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
   }
   return { application: root, root: null };
 }
@@ -255,21 +253,22 @@ function checkUpdate(target, explicitCandidate) {
   if (
     !record.source ||
     typeof record.source.name !== "string" ||
-    !record.source.name ||
+    !record.source.name.trim() ||
     typeof record.source.version !== "string" ||
-    !record.source.version
+    !record.source.version.trim()
   ) {
     return currentOnly(application, root, null, local, files, "incomplete_source_identity");
   }
   const baseline = baselineFiles(record);
   const source = { source: record.source, files: baseline };
+  if (!baseline) return currentOnly(application, root, source, local, files, "missing_baseline");
   const useDefault = !explicitCandidate && record.source.name === "default";
   if (!explicitCandidate && !useDefault) {
     return currentOnly(application, root, source, local, files, "candidate_required_for_custom_system");
   }
-  const candidateRoot = explicitCandidate ? fs.realpathSync(explicitCandidate) : defaultAssets;
-  if (!fs.statSync(candidateRoot).isDirectory()) throw new InputError("Candidate must be a directory");
-  assertSafeTree(candidateRoot);
+  const candidatePath = explicitCandidate ? path.resolve(explicitCandidate) : defaultAssets;
+  assertSafeTree(candidatePath);
+  const candidateRoot = fs.realpathSync(candidatePath);
   // Validation is static: never run candidate, project, lifecycle or manifest scripts.
   const candidate = validateAssets(candidateRoot, { runBundledValidator: false });
   const candidateInfo = { root: candidateRoot, explicit: !!explicitCandidate, name: candidate.name, version: candidate.version };

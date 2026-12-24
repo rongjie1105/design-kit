@@ -5,7 +5,10 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
 export const suite = "design-kit-m5";
-export const baseline = Object.freeze({ skillCommit: "c5beac1", designSystem: "default@1.0.0" });
+export const baseline = Object.freeze({
+  skillCommit: "REPLACE_WITH_SKILL_COMMIT",
+  designSystem: "default@1.0.0",
+});
 const casesFile = fileURLToPath(new URL("cases.json", import.meta.url));
 
 export function loadCases() {
@@ -43,19 +46,19 @@ export function expectedTasks() {
   });
 }
 
-export function resultTemplate() {
+export function resultTemplate(revision = baseline) {
   const client = (name) => ({
     name,
     version: "REPLACE_WITH_CLIENT_VERSION",
     invocation: "REPLACE_WITH_EXACT_INVOCATION",
-    baseline: { ...baseline },
+    baseline: { ...revision },
     records: [],
   });
   return {
     schemaVersion: "1.0.0",
     suite,
     mode: "real",
-    baseline: { ...baseline },
+    baseline: { ...revision },
     clients: [client("claude-code"), client("codex")],
     recordTemplate: {
       taskId: "REPLACE_WITH_TASK_ID",
@@ -78,7 +81,7 @@ export function resultTemplate() {
   };
 }
 
-function writeExport(directory) {
+function writeExport(directory, revision) {
   if (fs.existsSync(directory)) {
     if (!fs.statSync(directory).isDirectory() || fs.readdirSync(directory).length) {
       throw new Error("Export directory must be new or empty: " + directory);
@@ -90,18 +93,19 @@ function writeExport(directory) {
   const manifest = {
     schemaVersion: "1.0.0",
     suite,
-    baseline,
+    baseline: revision,
     baseCaseCount: 11,
     taskCount: tasks.length,
     tasks: tasks.map(({ id, caseId, scenarioId }) => ({ id, caseId, scenarioId })),
   };
   const files = {
     "manifest.json": manifest,
-    "results.template.json": resultTemplate(),
+    "results.template.json": resultTemplate(revision),
     "README.md": [
       "# Design Kit M5 blind evaluation tasks",
       "",
-      "Run each task from a fresh copy of the stated initial project. Use the same baseline recorded in manifest.json for both clients, and a separate workspace for every run.",
+      "Before running, verify the Skill commit in manifest.json and every baseline in results.template.json. If unset, export again with --skill-commit and the full SHA of the tested revision.",
+      "Run each task from a fresh copy of the stated initial project. Use the same baseline for both clients, and a separate workspace for every run.",
       "Read only the task JSON matching the run. Do not open the evaluator's cases.json, rubric, expected routes, or another client's results.",
       "Run natural and explicit invocation as separate suites. Record the exact client version, invocation, phase, route, modified files, evidence, failures and unverified items in results.template.json.",
       "E09 has two scenarios; both are required. These exported files intentionally contain no expected route or scoring answer.",
@@ -121,21 +125,29 @@ function writeExport(directory) {
   return { directory, baseCaseCount: 11, taskCount: tasks.length, files: Object.keys(files).sort() };
 }
 
-const usage = "Usage: node evals/export-cases.mjs [--out DIR]";
+const usage = "Usage: node evals/export-cases.mjs [--out DIR] [--skill-commit FULL_SHA]";
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,
-      options: { out: { type: "string" }, help: { type: "boolean", short: "h" } },
+      options: {
+        out: { type: "string" },
+        "skill-commit": { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
     });
     if (values.help) {
       console.log(usage);
     } else {
       if (positionals.length || values.out === "") throw new Error(usage);
+      const commit = values["skill-commit"];
+      if (commit !== undefined && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commit))
+        throw new Error("--skill-commit requires a full Git commit SHA");
+      const revision = commit ? { ...baseline, skillCommit: commit.toLowerCase() } : baseline;
       const tasks = exportTasks();
       const output = values.out
-        ? writeExport(path.resolve(values.out))
-        : { schemaVersion: "1.0.0", suite, baseline, baseCaseCount: 11, taskCount: tasks.length, tasks };
+        ? writeExport(path.resolve(values.out), revision)
+        : { schemaVersion: "1.0.0", suite, baseline: revision, baseCaseCount: 11, taskCount: tasks.length, tasks };
       console.log(JSON.stringify(output, null, 2));
     }
   } catch (error) {

@@ -5,12 +5,13 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { baseline, exportTasks, expectedTasks, resultTemplate, suite } from "./export-cases.mjs";
+import { exportTasks, expectedTasks, resultTemplate, suite } from "./export-cases.mjs";
 import { scoreResults } from "./score.mjs";
 
 const kit = fileURLToPath(new URL("../", import.meta.url));
 const exporter = path.join(kit, "evals/export-cases.mjs");
 const scorer = path.join(kit, "evals/score.mjs");
+const baseline = { skillCommit: "a".repeat(40), designSystem: "default@1.0.0" };
 
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "dk-score-")));
@@ -246,4 +247,74 @@ test("offline CLI scores valid test data without calling it a real trial", (t) =
   assert.equal(report.status, "test_only");
   assert.match(report.note, /not real client trial evidence/);
   assert.deepEqual(resultTemplate().clients.map((client) => client.name), ["claude-code", "codex"]);
+});
+
+test("incomplete suite or client baselines block credit, even when both match", () => {
+  const task = expectedTasks()[0];
+  for (const bad of [undefined, {}, { ...baseline, skillCommit: " REPLACE_WITH_SKILL_COMMIT " },
+    { ...baseline, skillCommit: "bad" }, { ...baseline, designSystem: " " }]) {
+    for (const side of ["suite", "client", "both"]) {
+      const input = results([record(task)]);
+      if (side !== "client") input.baseline = bad;
+      if (side !== "suite") input.clients[0].baseline = bad;
+      const report = scoreResults(input);
+      assert.ok(report.blockers.some((b) => b.code === "missing_baseline"));
+      assert.equal(report.clients[0].overall.coverage.covered, 0);
+      assert.equal(report.clients[0].overall.componentReuse.reused, 0);
+      assert.equal(report.clients[0].overall.componentReuse.opportunities, 1);
+    }
+  }
+});
+
+test("whitespace cannot disguise placeholder evidence or a relative workspace", () => {
+  const [a, b] = expectedTasks();
+  const report = scoreResults(results([
+    record(a, "natural", 0, { evidence: ["  REPLACE_WITH_EVIDENCE_PATH  "] }),
+    record(b, "natural", 1, { workspace: " relative/copy " }),
+  ]));
+  assert.deepEqual(report.blockers.map((b) => b.code).sort(), ["missing_evidence", "missing_workspace"]);
+  assert.equal(report.clients[0].overall.coverage.covered, 0);
+  assert.equal(report.clients[0].overall.routeAccuracy.correct, 0);
+});
+
+test("workspace aliases invalidate both runs across clients and triggers", () => {
+  const task = expectedTasks()[0];
+  for (const [a, b] of [
+    ["/tmp/trial", " /tmp//trial/./ "],
+    ["/tmp/trial", "/tmp/old/../trial"],
+    ["C:/trials/app", "c:/trials/app/."],
+  ]) {
+    const input = results([record(task, "natural", 0, { workspace: a })]);
+    input.clients.push({ ...input.clients[0], name: "codex",
+      records: [record(task, "explicit", 0, { workspace: b })] });
+    const report = scoreResults(input);
+    for (const client of report.clients) {
+      assert.ok(client.blockers.some((b) => b.code === "workspace_reused"));
+      assert.equal(client.overall.coverage.covered, 0);
+    }
+  }
+});
+
+test("empty client slots in an unfilled template are not real records", () => {
+  const report = scoreResults(resultTemplate());
+  assert.equal(report.requiredClients.status, "not_verified");
+  assert.deepEqual(report.requiredClients.missing, ["claude-code", "codex"]);
+  assert.equal(report.realClientVerification, "not_verified");
+});
+
+test("export uses the selected revision consistently and rejects invalid commit IDs", (t) => {
+  const dir = path.join(fixture(t), "export");
+  const commit = "b".repeat(40);
+  const args = ["--skill-commit", commit];
+  assert.equal(run(exporter).baseline.skillCommit, "REPLACE_WITH_SKILL_COMMIT");
+  assert.equal(run(exporter, args).baseline.skillCommit, commit);
+  run(exporter, [...args, "--out", dir]);
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json")));
+  const template = JSON.parse(fs.readFileSync(path.join(dir, "results.template.json")));
+  assert.equal(manifest.baseline.skillCommit, commit);
+  assert.deepEqual(template.baseline, manifest.baseline);
+  for (const client of template.clients) assert.deepEqual(client.baseline, manifest.baseline);
+  for (const value of ["", "HEAD", "c5beac1", "a".repeat(39)]) {
+    assert.equal(run(exporter, ["--skill-commit", value], 1).status, "error");
+  }
 });

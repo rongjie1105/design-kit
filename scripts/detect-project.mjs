@@ -4,6 +4,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { discoverSystem, exists, readObject, stages, within } from "./design-system.mjs";
+import { has, markers, packageInfo, parents, projectScope } from "./project-scope.mjs";
 
 const skillRoot = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 const excluded = new Set([
@@ -19,11 +20,8 @@ const excluded = new Set([
   "test-results",
   "playwright-report",
 ]);
-const has = (dir, file) => exists(path.join(dir, file));
-const markers = ["package.json", "index.html", "components.json"];
 const looksLikeSystem = (dir) =>
   has(dir, "manifest.json") && has(dir, "DESIGN.md") && has(dir, "showcase");
-const workspace = ["pnpm-workspace.yaml", "lerna.json", "nx.json", "turbo.json"];
 const locks = {
   "pnpm-lock.yaml": "pnpm",
   "yarn.lock": "yarn",
@@ -32,49 +30,6 @@ const locks = {
   "bun.lock": "bun",
   "bun.lockb": "bun",
 };
-
-function parents(dir) {
-  const result = [];
-  for (;;) {
-    result.push(dir);
-    if (has(dir, ".git")) break;
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return result;
-}
-
-function boundary(dirs) {
-  if (has(dirs.at(-1), ".git")) return dirs.at(-1);
-  // Outside Git, do not use the filesystem root as a search scope.
-  const group = dirs.find(
-    (dir) =>
-      workspace.some((f) => has(dir, f)) ||
-      (has(dir, "package.json") && !!packageInfo(dir).workspaces),
-  );
-  return (
-    group ??
-    dirs.find(
-      (dir) =>
-        markers.some((f) => has(dir, f)) || has(dir, "design-system") || has(dir, "DESIGN.md"),
-    ) ??
-    dirs[0]
-  );
-}
-
-function packageInfo(dir) {
-  const file = path.join(dir, "package.json");
-  if (!exists(file)) return {};
-  if (!within(dir, realpathSync(file)) || !statSync(file).isFile()) {
-    throw new Error(`Invalid package file: ${file}`);
-  }
-  try {
-    return readObject(file);
-  } catch {
-    throw new Error(`Cannot parse ${file}`);
-  }
-}
 
 function inspect(dir) {
   const pkg = packageInfo(dir);
@@ -197,9 +152,9 @@ function detect(target, stage, system) {
   const real = realpathSync(target);
   const start = statSync(real).isDirectory() ? real : path.dirname(real);
   const dirs = parents(start);
+  const chain = projectScope(dirs);
   const explicit = system && exists(system) ? realpathSync(system) : system;
-  const repo = boundary(dirs);
-  const chain = dirs.slice(0, dirs.indexOf(repo) + 1);
+  const repo = chain.at(-1);
   const base = { stage, repository: repo, target: real };
   if (
     within(skillRoot, start) ||
@@ -223,8 +178,7 @@ function detect(target, stage, system) {
       return { ...base, status: "ambiguous", candidates, truncated };
     app = candidates[0] ?? anchor ?? start;
   }
-  const appDirs = parents(app);
-  const scope = appDirs.slice(0, appDirs.indexOf(repo) + 1);
+  const scope = projectScope(parents(app), repo);
   const { isApp, ...stack } = inspect(app);
   const designSystem = discoverSystem(scope, stage, system);
   const status = isApp

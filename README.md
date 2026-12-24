@@ -75,11 +75,14 @@ node scripts/check-update.mjs /path/to/app --candidate /path/to/candidate/design
 
 ```sh
 node evals/export-cases.mjs
-node evals/export-cases.mjs --out /path/to/new-or-empty/export
+# 仅在受测 Skill 与当前提交一致时使用 HEAD
+node evals/export-cases.mjs --skill-commit "$(git rev-parse HEAD)" --out /path/to/new-or-empty/export
 node evals/score.mjs /path/to/RESULTS.json
 ```
 
-导出目录包含逐任务 JSON 和 `results.template.json`，仓库也提供[结果模板](evals/results.template.json)。维护者应在隔离空间分别运行 Codex 与 Claude Code，使用相同基线和每次独立的项目副本，至少覆盖 E03、E05、E07、E09 两个场景及 E10。自然触发与显式调用分开记录。评分器检查完整有序路由、证据、计数、工作区独立性及阻断项；测试模式结果只标为 `test_only`，不得冒充实测。字段与指标定义见[验收说明](evals/rubric.md)。
+导出时用 `--skill-commit` 指定实际受测的完整 Git SHA。省略此参数时，导出文件和仓库[结果模板](evals/results.template.json)中的提交号为占位符，评分器会阻止这些记录计分。未提交的改动不属于 HEAD。
+
+维护者应在隔离空间分别运行 Codex 与 Claude Code，使用相同基线和每次独立的项目副本，至少覆盖 E03、E05、E07、E09 两个场景及 E10。自然触发与显式调用分开记录。评分器检查完整有序路由、证据、计数、工作区独立性及阻断项。测试模式结果只标为 `test_only`，不得冒充实测。字段与指标定义见[验收说明](evals/rubric.md)。
 
 ## 统一验证
 

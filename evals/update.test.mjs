@@ -252,3 +252,41 @@ test("SemVer precedence never uses lexicographic version ordering", () => {
   assert.equal(compareVersion("1.0", "2.0.0"), "unknown");
   assert.equal(compareVersion("1.0.0", "2.0.0"), "newer");
 });
+
+test("missing or empty inventory cannot turn a local deletion into a candidate addition", (t) => {
+  const { app, system, root } = fixture(t);
+  fs.unlinkSync(path.join(system, "DESIGN.md"));
+  for (const files of [undefined, {}, { "DESIGN.md": "0".repeat(64) }]) {
+    record(system, (data) => (data.files = files));
+    const before = snapshot(root);
+    const report = run(app, [], 3);
+    assert.equal(report.reason, "missing_baseline");
+    assert.equal(report.current.changesFromBaseline, null);
+    assert.equal(report.comparison.status, "unavailable");
+    assert.equal(report.comparison.files, undefined);
+    assert.deepEqual(snapshot(root), before);
+  }
+});
+
+test("Update honors independent non-Git apps and inherited workspace systems", (t) => {
+  const { app, system } = fixture(t);
+  fs.rmdirSync(path.join(app, ".git"));
+  const child = path.join(app, "apps/web");
+  put(child, "package.json", '{"dependencies":{"react":"19"}}');
+  assert.equal(run(child, [], 3).reason, "missing_design_system");
+  put(app, "package.json", '{"workspaces":["apps/*"]}');
+  assert.equal(run(child).designSystem, system);
+  fs.mkdirSync(path.join(child, ".git"));
+  assert.equal(run(child, [], 3).reason, "missing_design_system");
+});
+
+test("explicit candidate root symlink is rejected before resolving the directory", (t) => {
+  const f = fixture(t);
+  const alias = path.join(f.root, "alias");
+  fs.symlinkSync(candidate(f), alias, "dir");
+  const before = snapshot(f.root);
+  for (const name of [alias, alias + path.sep]) {
+    assert.match(run(f.app, ["--candidate", name], 1).error, /unsafe|symlink/i);
+  }
+  assert.deepEqual(snapshot(f.root), before);
+});

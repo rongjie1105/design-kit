@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve, join, relative, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,9 +116,17 @@ function options() {
     !["trigger", "input", "submit", "error"].every((k) => text(create?.[k]))
   )
     throw new Error("Missing create selectors");
+  // Match query and hash routes without writing their potentially sensitive values.
+  const routeFingerprint = createHash("sha256")
+    .update(JSON.stringify([project, url.href]))
+    .digest("hex");
   const previous = v.previous ? readObject(v.previous) : null;
-  if (v.previous && (!Array.isArray(previous.checks) || previous.route !== route))
-    throw new Error("Previous report must cover the same route");
+  if (previous && (
+    !Array.isArray(previous.checks) ||
+    previous.route !== route ||
+    previous.routeFingerprint !== routeFingerprint
+  ))
+    throw new Error("Previous report must cover the same route and project; rerun older reports");
   const rules = rulesFor(project, v.system);
   mkdirSync(out, { recursive: true });
   if (readdirSync(out).length)
@@ -127,6 +136,7 @@ function options() {
     out,
     url,
     route,
+    routeFingerprint,
     ready,
     create,
     reason,
@@ -181,6 +191,7 @@ async function run() {
     out,
     url,
     route,
+    routeFingerprint,
     ready,
     create,
     reason,
@@ -290,6 +301,7 @@ async function run() {
   const report = {
     at: new Date().toISOString(),
     route,
+    routeFingerprint,
     version: exists(pkg) ? (readObject(pkg).version ?? null) : null,
     designSystem,
     engine,

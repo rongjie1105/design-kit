@@ -3,7 +3,7 @@
   "suite": "design-kit-m5",
   "mode": "real",
   "baseline": {
-    "skillCommit": "c5beac1",
+    "skillCommit": "REPLACE_WITH_SKILL_COMMIT",
     "designSystem": "default@1.0.0"
   },
   "clients": [
@@ -12,7 +12,7 @@
       "version": "REPLACE_WITH_CLIENT_VERSION",
       "invocation": "REPLACE_WITH_EXACT_INVOCATION",
       "baseline": {
-        "skillCommit": "c5beac1",
+        "skillCommit": "REPLACE_WITH_SKILL_COMMIT",
         "designSystem": "default@1.0.0"
       },
       "records": []
@@ -22,7 +22,7 @@
       "version": "REPLACE_WITH_CLIENT_VERSION",
       "invocation": "REPLACE_WITH_EXACT_INVOCATION",
       "baseline": {
-        "skillCommit": "c5beac1",
+        "skillCommit": "REPLACE_WITH_SKILL_COMMIT",
         "designSystem": "default@1.0.0"
       },
       "records": []

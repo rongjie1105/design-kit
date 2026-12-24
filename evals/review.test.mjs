@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -37,12 +38,12 @@ function fixture(t) {
   return root;
 }
 
-function run(root, out, args = [], code = 3) {
+function run(root, out, args = [], code = 3, url = pathToFileURL(join(root, "index.html")).href) {
   const child = spawnSync(
     process.execPath,
     [
       join(kit, "scripts/browser-review.mjs"),
-      pathToFileURL(join(root, "index.html")).href,
+      url,
       "--project",
       root,
       "--out",
@@ -52,8 +53,32 @@ function run(root, out, args = [], code = 3) {
     { encoding: "utf8", env: { ...process.env, NODE_PATH: "" } },
   );
   assert.equal(child.status, code, child.stderr || child.stdout);
-  if (code !== 1) return JSON.parse(readFileSync(join(root, out, "report.json")));
+  if (code === 1) return child.stderr;
+  return JSON.parse(readFileSync(join(root, out, "report.json")));
 }
+
+test("recheck requires the original project and full URL without exposing route parameters", (t) => {
+  const root = fixture(t);
+  for (const [id, base] of [
+    ["file", pathToFileURL(join(root, "index.html")).href],
+    ["web", "https://example.invalid/app"],
+  ]) {
+    const url = base + "?key=private-value#/projects";
+    const initial = run(root, id, [], 3, url);
+    const args = ["--previous", join(root, id, "report.json")];
+    for (const other of [base, base + "?key=private-value#/home", base + "?key=changed#/projects"]) {
+      assert.match(run(root, "wrong", args, 1, other), /same route/);
+      assert.equal(existsSync(join(root, "wrong")), false);
+    }
+    assert.doesNotMatch(JSON.stringify(initial), /private-value|#\/projects/);
+    assert.match(initial.routeFingerprint, /^[a-f0-9]{64}$/);
+    assert.equal(run(root, id + "-same", args, 3, url).routeFingerprint, initial.routeFingerprint);
+    assert.match(run(fixture(t), "different-app", args, 1, url), /same route|target project/);
+    delete initial.routeFingerprint;
+    writeFileSync(args[1], JSON.stringify(initial));
+    assert.match(run(root, "legacy", args, 1, url), /same route/);
+  }
+});
 
 test("E07 TOK-002 finds application file, line and column, excluding copied library", (t) => {
   const root = fixture(t);
@@ -142,7 +167,8 @@ test(
  </script>`;
     writeFileSync(join(root, "index.html"), page(true));
     writeFileSync(join(root, "src/styles.css"), ".title{color:#123}");
-    const first = run(root, "initial", ["--config", config], 2);
+    const url = pathToFileURL(join(root, "index.html")).href + "#/projects";
+    const first = run(root, "initial", ["--config", config], 2, url);
     assert.ok(first.engine);
     assert.deepEqual(
       first.checks.map((c) => c.status),
@@ -150,11 +176,14 @@ test(
     );
     writeFileSync(join(root, "index.html"), page(false));
     writeFileSync(join(root, "src/styles.css"), ".title{color:var(--primary)}");
+    const args = ["--config", config, "--previous", join(root, "initial/report.json")];
+    assert.match(run(root, "wrong", args, 1, url.replace("#/projects", "#/home")), /same route/);
     const final = run(
       root,
       "recheck",
-      ["--config", config, "--previous", join(root, "initial/report.json")],
+      args,
       0,
+      url,
     );
     assert.equal(final.recheck.length, 3);
     assert.ok(final.recheck.every((c) => c.after === "passed"));
