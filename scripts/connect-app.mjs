@@ -3,17 +3,42 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { fileURLToPath } from "node:url";
-import { defaultAssets, validateAssets } from "./validate-assets.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { defaultAssets, validateAssets, managedFiles, differences } from "./validate-assets.mjs";
 import { readObject } from "./design-system.mjs";
 
 const template = fileURLToPath(new URL("../assets/templates/react", import.meta.url));
 const json = (data) => JSON.stringify(data, null, 2) + "\n";
 
-function connect(root, apply) {
+// A pre-existing package.json is only compatible when every dependency version matches the
+// showcase lockfile and scaffold scripts are not overridden. Unrelated fields and custom scripts survive.
+function packageMergeIssues(existing, target) {
+  const issues = [];
+  for (const section of ["dependencies", "devDependencies"]) {
+    for (const [name, version] of Object.entries(existing[section] ?? {})) {
+      if (target[section]?.[name] === version) continue;
+      issues.push(
+        target[section]?.[name] === undefined
+          ? `${section}.${name}: "${version}" is not in the scaffold lockfile`
+          : `${section}.${name}: version "${version}" differs from scaffold "${target[section][name]}"`,
+      );
+    }
+  }
+  const scripts = existing.scripts ?? {};
+  for (const key of ["dev", "check", "build", "preview"]) {
+    if (scripts[key] !== undefined && scripts[key] !== target.scripts[key])
+      issues.push(`scripts.${key}: "${scripts[key]}" overrides scaffold "${target.scripts[key]}"`);
+  }
+  return issues;
+}
+
+export function connect(root, apply = false) {
   const ds = path.join(root, "design-system");
   const record = path.join(ds, "project.json");
-  if (!fs.lstatSync(ds).isDirectory() || !fs.lstatSync(record).isFile()) {
+  if (
+    !fs.lstatSync(ds, { throwIfNoEntry: false })?.isDirectory() ||
+    !fs.lstatSync(record, { throwIfNoEntry: false })?.isFile()
+  ) {
     throw new Error("Expected a local design-system/project.json from Init");
   }
   const before = fs.readFileSync(record, "utf8");
@@ -24,34 +49,18 @@ function connect(root, apply) {
       check: "Verify installed dependencies, build and render separately.",
     };
   }
-  const allow = new Set([
-    "design-system",
-    ".git",
-    ".gitignore",
-    "README.md",
-    "LICENSE",
-    "AGENTS.md",
-    "CLAUDE.md",
-    ".DS_Store",
-  ]);
-  const conflicts = fs.readdirSync(root).filter((f) => !allow.has(f));
-  if (conflicts.length)
-    return {
-      status: "existing_project",
-      conflicts,
-      action: "Inspect and adapt in place, without scaffolding.",
-    };
   const source = validateAssets(defaultAssets);
   const current = validateAssets(ds);
   if (
     info.source?.name !== source.name ||
     info.source.version !== source.version ||
-    Object.keys(source.files).some((f) => source.files[f] !== current.files[f])
+    differences(managedFiles(source.files), managedFiles(current.files)).length
   ) {
     throw new Error(
       "Expected unchanged default assets. Inspect project differences before integrating.",
     );
   }
+
   const demo = path.join(defaultAssets, "showcase");
   const pkg = readObject(path.join(demo, "package.json"));
   const lock = readObject(path.join(demo, "package-lock.json"));
@@ -60,13 +69,67 @@ function connect(root, apply) {
     dev: "vite --host 127.0.0.1",
     check: "tsc --noEmit",
     build: "npm run check && vite build",
+    preview: "vite preview --host 127.0.0.1",
   };
+
+  const allow = new Set([
+    "design-system",
+    ".git",
+    ".gitignore",
+    ".claude",
+    ".agents",
+    ".codex",
+    ".vscode",
+    "README.md",
+    "LICENSE",
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".DS_Store",
+  ]);
+  const pkgFile = path.join(root, "package.json");
+  let packageBefore = null;
+  let mergedPkg = pkg;
+  let packageIssues = [];
+  if (fs.lstatSync(pkgFile, { throwIfNoEntry: false })) {
+    const stat = fs.lstatSync(pkgFile);
+    let existing = null;
+    let parseable = stat.isFile() && !stat.isSymbolicLink();
+    try {
+      if (parseable) existing = readObject(pkgFile);
+    } catch {
+      parseable = false;
+    }
+    packageIssues = parseable
+      ? packageMergeIssues(existing, pkg)
+      : [
+          "package.json must be a regular, non-symlink file containing a valid JSON object",
+        ];
+    if (!packageIssues.length) {
+      packageBefore = fs.readFileSync(pkgFile, "utf8");
+      mergedPkg = { ...pkg, scripts: { ...(existing.scripts ?? {}), ...pkg.scripts } };
+    }
+  }
+  const conflicts = fs.readdirSync(root).filter((f) => {
+    if (f === "package.json") return packageBefore === null;
+    return !allow.has(f) && !f.endsWith(".zip");
+  });
+  if (conflicts.length)
+    return {
+      status: "existing_project",
+      conflicts,
+      ...(packageIssues.length ? { packageJsonConflicts: packageIssues } : {}),
+      remediation: packageIssues.length
+        ? "Align the listed package.json fields with the scaffold lockfile/scripts and retry, or run init-project.mjs TARGET --with-app --apply in a clean directory without a conflicting package.json."
+        : "Move or adapt the conflicting entries listed in conflicts before scaffolding; connect-app never overwrites existing engineering files.",
+      action: "Inspect and adapt in place, without scaffolding.",
+    };
+
   const components = {};
   for (const c of readObject(path.join(defaultAssets, "components/registry.json")).components) {
     components[c.id] = { path: c.path.replace(/^showcase\//, ""), import: c.import, name: c.name };
   }
   const files = new Map([
-    ["package.json", json(pkg)],
+    ["package.json", json(mergedPkg)],
     ["package-lock.json", json(lock)],
   ]);
   const copy = (dir, f) => files.set(f, fs.readFileSync(path.join(dir, f)));
@@ -86,15 +149,18 @@ function connect(root, apply) {
   const plan = {
     files: [...files.keys()],
     components: Object.keys(components).length,
-    next: ["npm ci", "npm run build", "Review dist/index.html"],
+    packageJsonMerged: packageBefore !== null,
+    next: ["npm ci", "npm run build", "npm run preview"],
   };
   if (!apply) return { status: "preview", ...plan };
+
   const created = [];
   const dirs = [];
   const tmp = record + "." + process.pid + ".tmp";
   try {
     for (const [file, data] of files) {
       const dest = path.join(root, file);
+      if (file === "package.json" && packageBefore !== null) continue;
       const dir = path.dirname(dest);
       if (dir !== root && !dirs.includes(dir)) {
         const parent = path.dirname(dir);
@@ -108,6 +174,11 @@ function connect(root, apply) {
       fs.writeFileSync(dest, data, { flag: "wx" });
       created.push(dest);
     }
+    if (packageBefore !== null) {
+      if (fs.readFileSync(pkgFile, "utf8") !== packageBefore)
+        throw new Error("package.json changed during setup");
+      fs.writeFileSync(pkgFile, json(mergedPkg));
+    }
     if (fs.readFileSync(record, "utf8") !== before)
       throw new Error("Project record changed during setup");
     fs.writeFileSync(
@@ -120,6 +191,13 @@ function connect(root, apply) {
     return { status: "scaffolded", ...plan };
   } catch (error) {
     for (const f of created.reverse()) fs.rmSync(f, { force: true });
+    if (packageBefore !== null && fs.existsSync(pkgFile)) {
+      try {
+        fs.writeFileSync(pkgFile, packageBefore);
+      } catch {
+        /* preserve original error */
+      }
+    }
     for (const d of dirs.reverse())
       try {
         fs.rmdirSync(d);
@@ -130,16 +208,21 @@ function connect(root, apply) {
   }
 }
 
-try {
-  const { values, positionals } = parseArgs({
-    allowPositionals: true,
-    options: { apply: { type: "boolean" } },
-  });
-  if (positionals.length !== 1) throw new Error("Usage: node connect-app.mjs TARGET [--apply]");
-  const result = connect(fs.realpathSync(positionals[0]), values.apply);
-  console.log(JSON.stringify(result, null, 2));
-  if (result.status === "existing_project") process.exitCode = 2;
-} catch (error) {
-  console.log(JSON.stringify({ status: "error", error: error.message }));
-  process.exitCode = 1;
+export const planConnect = (root) => connect(root, false);
+export const applyConnect = (root) => connect(root, true);
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    const { values, positionals } = parseArgs({
+      allowPositionals: true,
+      options: { apply: { type: "boolean" } },
+    });
+    if (positionals.length !== 1) throw new Error("Usage: node connect-app.mjs TARGET [--apply]");
+    const result = connect(fs.realpathSync(positionals[0]), values.apply);
+    console.log(JSON.stringify(result, null, 2));
+    if (result.status === "existing_project") process.exitCode = 2;
+  } catch (error) {
+    console.log(JSON.stringify({ status: "error", error: error.message }));
+    process.exitCode = 1;
+  }
 }

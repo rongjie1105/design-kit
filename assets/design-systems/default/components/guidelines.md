@@ -1,13 +1,13 @@
 # 组件选型与使用
 
-优先顺序为项目公共组件 → 已安装的 shadcn/ui → 通过官方工具补装并登记 → 基于现有组件封装。`registry.json` 是项目内发现索引，不能作为 shadcn CLI 的远程安装清单。`installed` 表示包内有可导入源码，不代表使用者的其他工程已安装。
+优先顺序为项目公共组件 → 已安装的 shadcn/ui → 通过官方工具补装并登记 → 基于现有组件封装。包内 `components/registry.json` 是默认包的只读组件索引（受源文件哈希保护，请勿手改），不能作为 shadcn CLI 的远程安装清单。项目实际接入的组件清单记录在 `design-system/project.json` 的 `components` 字段。`installed` 表示包内有可导入源码，不代表使用者的其他工程已安装。
 
 ## 组件契约
 
 |组件|选用与禁用边界|最小验收|
 |---|---|---|
 |PageHeader|页面标题、可选描述与主操作。工具栏另放。|长标题换行，窄屏动作仍可见。|
-|StatusBadge / Badge|前者专用于三种项目阶段，后者用于其他只读标签。|状态文字不随颜色丢失。用按钮实现可点击筛选。|
+|StatusBadge / Badge|前者对应三种阶段枚举（`Planned` / `In progress` / `Completed`），决定图标与配色；默认渲染英文阶段文案，可传可选 `label` 显示本地化文案（如 `<StatusBadge stage="In progress" label="进行中" />`）。非三阶段的业务状态或需要独立语义映射时用 Badge + 图标封装。|状态文字不随颜色丢失。用按钮实现可点击筛选。|
 |EmptyState|无数据或无结果，给出一个恢复动作。|无数据可新建，无结果可清除筛选。|
 |Button|默认主动作，outline 次动作，ghost 轻量工具，destructive 最终危险确认。|检查 hover、focus-visible、disabled。异步提交期间锁定重复提交。|
 |Label / Input / Textarea|短文本用 Input，长备注用 Textarea。字段有显式关联标签或可访问名称。|错误关联 aria-invalid 和说明，修正时清除错误，保留输入。|
@@ -33,4 +33,10 @@ export function ProjectHeader({ onNew }: { onNew: () => void }) {
 }
 ```
 
-`@/` 映射到 `showcase/src/`。库组件源自 shadcn/ui 的 new-york-v4 注册项，逐项上游地址在 registry 的 upstream 中。已改成本地工具和组件导入路径，调整了默认按钮高度、危险操作前景色和遮罩。新增或删除组件后同步更新 registry，运行验证和浏览器检查。公共组件的布局样式位于 `showcase/src/styles.css`，迁移时一起带入相关选择器。
+`@/` 映射到 `showcase/src/`。库组件源自 shadcn/ui 的 new-york-v4 注册项，逐项上游地址在 registry 的 upstream 中。已改成本地工具和组件导入路径，调整了默认按钮高度、危险操作前景色和遮罩。项目新增或移除已安装公共组件后，同步更新 `project.json` 的 `components` 字段（不要修改包内 `components/registry.json`），运行 `validate-assets.mjs`、TypeScript 检查和浏览器检查。公共组件的布局样式位于 `showcase/src/styles.css`，迁移时一起带入相关选择器。
+
+### 业务组件目录与 COMP-001 核对口径
+
+- 接入默认包并纳入组件清单的公共组件位于 `src/components/ui` 或 `src/components/common`，并在 `project.json.components`（项目接入记录）中声明路径、导出名和导入路径。
+- 业务自有的领域组件或页面私有组件放在 `src/components/domain/`（跨模块领域组件）或 `src/features/`（功能内组件），不要放进 `src/components/ui` 以免混淆库组件边界；这类业务组件无需写入安装组件清单。
+- `COMP-001` 采用**子集校验**：只要求清单/`project.json.components` 中声明的每个组件文件存在、命名导出匹配且源码未被篡改；`inspect-components.mjs` 在 `src/components` 下扫描到额外的业务组件属于正常情况（最多以 warning 提醒登记，不得因 TSX 文件集合不全等而判 error 失败）。

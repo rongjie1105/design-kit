@@ -34,16 +34,23 @@ test("E01 preview, scoped apply, idempotent rerun and agent addition", (t) => {
   assert.equal(run(root, ["--apply"]).status, "unchanged");
   assert.equal(fs.readFileSync(file, "utf8").split("<!-- design-kit:start -->").length, 2);
 });
-test("E02 preserves existing app and rejects overwriting local changes", (t) => {
+test("E02 allows project overrides and rejects modifying protected package files", (t) => {
   const root = fixture(t);
   const pkg = path.join(root, "package.json");
   fs.writeFileSync(pkg, '{"dependencies":{"react":"19"}}');
   run(root, ["--apply"]);
   const custom = path.join(root, "design-system/overrides/project.md");
   fs.writeFileSync(custom, "project override");
-  assert.equal(run(root, ["--apply"], 2).status, "conflict");
+  assert.equal(run(root, ["--apply"]).status, "unchanged");
   assert.equal(fs.readFileSync(custom, "utf8"), "project override");
   assert.equal(fs.readFileSync(pkg, "utf8"), '{"dependencies":{"react":"19"}}');
+
+  const protectedFile = path.join(root, "design-system/components/registry.json");
+  const before = fs.readFileSync(protectedFile, "utf8");
+  fs.appendFileSync(protectedFile, "\n");
+  assert.equal(run(root, ["--apply"], 2).status, "conflict");
+  assert.ok(fs.readFileSync(protectedFile, "utf8").endsWith("\n\n"));
+  assert.ok(before.length > 0);
 });
 test("E03 multiple applications and inherited systems never gain a new default copy", (t) => {
   const root = fixture(t);

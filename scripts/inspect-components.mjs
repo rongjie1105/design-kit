@@ -2,6 +2,7 @@
 // Static hints only. Never import an application's modules or execute its config.
 import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { exists, within } from "./design-system.mjs";
 
 const slash = p => p.split(path.sep).join("/");
@@ -95,14 +96,20 @@ function inspect(root) {
   return { application: root, aliases, components: components.sort((a,b) => a.path.localeCompare(b.path)), warnings };
 }
 
-try {
-  if (process.argv.length !== 3) throw Error("Usage: node inspect-components.mjs APPLICATION");
-  const root = realpathSync(process.argv[2]);
+export function inspectComponents(application) {
+  const root = realpathSync(application);
   if (!statSync(root).isDirectory() || root.split(path.sep).some(dir => excluded.has(dir))) {
     throw Error("Expected a business application directory");
   }
-  console.log(JSON.stringify(inspect(root), null, 2));
-} catch (error) {
-  console.log(JSON.stringify({ error: error.message }));
-  process.exitCode = 1;
+  return inspect(root);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    if (process.argv.length !== 3) throw Error("Usage: node inspect-components.mjs APPLICATION");
+    console.log(JSON.stringify(inspectComponents(process.argv[2]), null, 2));
+  } catch (error) {
+    console.log(JSON.stringify({ error: error.message }));
+    process.exitCode = 1;
+  }
 }
