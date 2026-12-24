@@ -27,4 +27,4 @@ V1.0.0 ｜ 通用工作区 ｜ React + TypeScript + shadcn/ui
 
 L1 由本文定义。L2 的最终值取自 `foundations/tokens.json`，使用方法见 `foundations/typography.md`、`foundations/layout.md`、`foundations/icons.md`。`theme/globals.css` 和 `theme/tailwind.css` 是生成物。L3 由 `components/registry.json` 和 `components/guidelines.md` 定义，确切 API 以实际导出为准。L4 见 `patterns/page-patterns.md` 和 `patterns/interaction-patterns.md`。L5 以 `review/rules.json` 为准。参考图只用于解释出处，证据等级见 `references/observations.json`。
 
-版本分别记录。schemaVersion 管资产协议，version 管本系统，designKitVersion 为 null 表示本包没有捆绑 Skill 或工作流版本。
+版本分别记录。schemaVersion 管资产协议，version 管本系统，designKitVersion 记录捆绑的 Design Kit Skill 版本（与包根 `VERSION` 一致）；仅在独立分发资产且未捆绑 Skill 时允许为 null。
