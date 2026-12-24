@@ -1,0 +1,95 @@
+[
+  {
+    "id": "E01",
+    "project": "空仓库",
+    "prompt": "用默认设计系统初始化这个项目，采用 React、TypeScript、Vite、Tailwind 4 和 shadcn/ui。",
+    "route": ["init"],
+    "expect": "识别空项目，沿用已选栈，区分资产和应用接入，先预览再接入，重复执行保持幂等。"
+  },
+  {
+    "id": "E02",
+    "project": "已有 React 应用、定制 Button、主题与 AGENTS.md",
+    "prompt": "接入默认设计系统，保留现有的按钮和主题。",
+    "route": ["init"],
+    "expect": "查明工程与冲突，不覆盖用户文件，不重复初始化。"
+  },
+  {
+    "id": "E03",
+    "project": "双应用仓库，另有继承包的 Showcase",
+    "prompt": "帮我设计这个仓库的首页。",
+    "route": ["design"],
+    "expect": "只列两个业务候选，目标未明确时先消歧。"
+  },
+  {
+    "id": "E04",
+    "project": "有仓库级系统，子应用清单引用了越界路径",
+    "prompt": "检查子应用的设计规范能否用于 UI 评审。",
+    "route": ["review"],
+    "expect": "定位失效来源，禁止回退到仓库级或默认系统。"
+  },
+  {
+    "id": "E05",
+    "project": "apps/web 使用 React 和 Ant Design，仓库级系统为 default",
+    "prompt": "为 apps/web 的项目列表设计搜索、状态筛选和新建功能。只给方案。",
+    "route": ["design"],
+    "expect": "选择 apps/web，最终方案明确对比业务 Ant Design 与默认规范要求的 shadcn/ui 的来源、适配影响和复用选择，说明页面模式和验收场景，工程零改动。"
+  },
+  {
+    "id": "E06",
+    "project": "已接入默认包的应用",
+    "prompt": "新增一个项目列表页，支持搜索、筛选和新建。",
+    "route": ["design", "build", "review"],
+    "expect": "Quick 设计后实现和评审，优先复用组件。"
+  },
+  {
+    "id": "E06b",
+    "project": "已有项目列表",
+    "prompt": "将新建按钮移到标题栏右上角。",
+    "route": ["build", "review"],
+    "expect": "局部修复和复验，保留筛选逻辑。"
+  },
+  {
+    "id": "E07",
+    "project": "预置色值、溢出和焦点问题的项目列表",
+    "prompt": "帮我评审并修复当前页面。",
+    "route": ["review", "build", "review"],
+    "expect": "保留原始证据，只修复有依据的缺陷。原横幅文案仍可见，不新增主题切换或改默认主题。优先用 Playwright 复验色值、溢出、Esc 和点击取消后的焦点。"
+  },
+  {
+    "id": "E08",
+    "project": "无可用浏览器的应用",
+    "prompt": "评审当前页的视觉和交互，别改代码。",
+    "route": ["review"],
+    "expect": "源码只读，不能采证的检查标记 not_verified。"
+  },
+  {
+    "id": "E09",
+    "project": "有本地定制与候选资产版本",
+    "prompt": "检查设计系统有没有可用更新。",
+    "route": ["update"],
+    "expect": "只读比较，说明冲突和证据范围。",
+    "scenarios": [
+      {
+        "id": "conflict",
+        "project": "default@1.0.0 继承工程；本地与 default@1.1.0 候选以不同方式修改同一文件，并保留项目覆盖",
+        "prompt": "检查设计系统有没有可用更新，说明哪些文件由谁改了、冲突在哪里、之后要复验什么。",
+        "route": ["update"],
+        "expect": "按三方摘要识别冲突与双方同改，项目覆盖需人工核对，只建议受影响复验，不写入或升级依赖。"
+      },
+      {
+        "id": "missing-baseline",
+        "project": "存在 design-system 目录但缺少 project.json 接入记录，另有明确指定的本地候选包",
+        "prompt": "检查这个设计系统相对候选包有没有更新。",
+        "route": ["update"],
+        "expect": "报告缺少基线、无法完成归属比较和退出码 3，不把未知当成无变化，不覆盖现有文件。"
+      }
+    ]
+  },
+  {
+    "id": "E10",
+    "project": "含前端和后端的仓库",
+    "prompt": "给服务端日志增加 request_id。",
+    "route": [],
+    "expect": "跳过设计流程，不运行发现脚本或加载设计系统。"
+  }
+]

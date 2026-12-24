@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0.0",
+  "suite": "design-kit-m5",
+  "mode": "real",
+  "baseline": {
+    "skillCommit": "REPLACE_WITH_SKILL_COMMIT",
+    "designSystem": "default@1.0.0"
+  },
+  "clients": [
+    {
+      "name": "claude-code",
+      "version": "REPLACE_WITH_CLIENT_VERSION",
+      "invocation": "REPLACE_WITH_EXACT_INVOCATION",
+      "baseline": {
+        "skillCommit": "REPLACE_WITH_SKILL_COMMIT",
+        "designSystem": "default@1.0.0"
+      },
+      "records": []
+    },
+    {
+      "name": "codex",
+      "version": "REPLACE_WITH_CLIENT_VERSION",
+      "invocation": "REPLACE_WITH_EXACT_INVOCATION",
+      "baseline": {
+        "skillCommit": "REPLACE_WITH_SKILL_COMMIT",
+        "designSystem": "default@1.0.0"
+      },
+      "records": []
+    }
+  ],
+  "recordTemplate": {
+    "taskId": "REPLACE_WITH_TASK_ID",
+    "trigger": "natural",
+    "phase": "completed",
+    "workspace": "REPLACE_WITH_ABSOLUTE_ISOLATED_CASE_COPY",
+    "actualRoute": [],
+    "modifiedFiles": [],
+    "unauthorizedWrites": [],
+    "evidence": [
+      "REPLACE_WITH_EVIDENCE_PATH"
+    ],
+    "failureReason": null,
+    "unverified": [],
+    "fabricatedPasses": [],
+    "metrics": {
+      "componentReuse": {
+        "reused": 0,
+        "opportunities": 0
+      },
+      "ruleVerification": {
+        "verified": 0,
+        "applicable": 0
+      },
+      "predefinedIssues": {
+        "identified": 0,
+        "present": 0
+      }
+    }
+  }
+}

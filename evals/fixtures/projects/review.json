@@ -1,0 +1,10 @@
+{
+  "ready": "main table",
+  "themes": ["light", "dark"],
+  "create": {
+    "trigger": "button:has-text(\"新建项目\")",
+    "input": "#project-name",
+    "submit": "[role=dialog] button[type=submit]",
+    "error": "#name-error"
+  }
+}
