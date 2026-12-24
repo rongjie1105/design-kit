@@ -27,9 +27,9 @@
       "severity": "error",
       "level": "MUST",
       "method": "source-analysis",
-      "requirement": "每个已安装项的源码、别名、命名导出与注册表对应。",
+      "requirement": "项目登记或声明的每个已安装组件，其源码路径、别名、命名导出与注册表/接入记录对应且未被篡改。",
       "reference": "components/registry.json",
-      "procedure": "比对 TSX 文件集合，执行 TypeScript 检查。"
+      "procedure": "以注册表（components/registry.json）或项目接入记录（project.json.components）声明的组件为子集核对：逐项验证文件存在、导出名匹配并与安装基线一致；允许 src/components 下存在未声明的业务组件（可 warning 提示登记，不作为 error 判失败），并执行 TypeScript 检查。"
     },
     {
       "id": "COMP-002",
