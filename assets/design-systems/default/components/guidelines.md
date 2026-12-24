@@ -1,6 +1,6 @@
 # 组件选型与使用
 
-优先顺序为项目公共组件 → 已安装的 shadcn/ui → 通过官方工具补装并登记 → 基于现有组件封装。`registry.json` 是项目内发现索引，不能作为 shadcn CLI 的远程安装清单。`installed` 表示包内有可导入源码，不代表使用者的其他工程已安装。
+优先顺序为项目公共组件 → 已安装的 shadcn/ui → 通过官方工具补装并登记 → 基于现有组件封装。包内 `components/registry.json` 是默认包的只读组件索引（受源文件哈希保护，请勿手改），不能作为 shadcn CLI 的远程安装清单。项目实际接入的组件清单记录在 `design-system/project.json` 的 `components` 字段。`installed` 表示包内有可导入源码，不代表使用者的其他工程已安装。
 
 ## 组件契约
 
@@ -33,7 +33,7 @@ export function ProjectHeader({ onNew }: { onNew: () => void }) {
 }
 ```
 
-`@/` 映射到 `showcase/src/`。库组件源自 shadcn/ui 的 new-york-v4 注册项，逐项上游地址在 registry 的 upstream 中。已改成本地工具和组件导入路径，调整了默认按钮高度、危险操作前景色和遮罩。新增或删除组件后同步更新 registry，运行验证和浏览器检查。公共组件的布局样式位于 `showcase/src/styles.css`，迁移时一起带入相关选择器。
+`@/` 映射到 `showcase/src/`。库组件源自 shadcn/ui 的 new-york-v4 注册项，逐项上游地址在 registry 的 upstream 中。已改成本地工具和组件导入路径，调整了默认按钮高度、危险操作前景色和遮罩。项目新增或移除已安装公共组件后，同步更新 `project.json` 的 `components` 字段（不要修改包内 `components/registry.json`），运行 `validate-assets.mjs`、TypeScript 检查和浏览器检查。公共组件的布局样式位于 `showcase/src/styles.css`，迁移时一起带入相关选择器。
 
 ### 业务组件目录与 COMP-001 核对口径
 

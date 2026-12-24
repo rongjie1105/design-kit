@@ -10,6 +10,8 @@ node "$KIT/scripts/init-project.mjs" "$APP" --agent claude --apply
 node "$KIT/scripts/validate-assets.mjs" "$APP/design-system"
 ```
 
+`design-system/` 的哈希基线只覆盖包内受管源文件（`project.json.files`）。`overrides/project.md` 是官方可变覆盖入口，不纳入源哈希：按模板填写项目覆盖后，`validate-assets.mjs` 仍返回 `status: "valid"`（退出码 0），并通过 `projectOverrides.customized: true` 标明项目定制已生效，重复运行 `init-project` 或 `connect-app` 也不会因此冲突。包内受管文件（含 `DESIGN.md`、`theme/`、`components/registry.json`）被修改时才返回 `status: "changed"`（退出码 2）。项目新增已安装公共组件统一登记到 `design-system/project.json` 的 `components` 字段（路径、导出名与导入路径），不要手改包内 `components/registry.json`；避免同时维护两处清单。
+
 选择 codex 写 AGENTS.md，claude 写 CLAUDE.md，both 同时维护两者。纯 Claude Code 环境用 `--agent claude` 避免多写 `AGENTS.md`；纯 Codex 环境用 `--agent codex`；需要同时兼容两者时才用 `--agent both`（默认值为 both，按需显式指定）。第一条只预览。核对拟写入的位置、来源和指令，用户授权初始化且无冲突时才执行第二条。只要方案时到预览为止。脚本保留现有指令区块外内容，完整继承默认系统并记录来源、Skill 协议版本（`source.designKitVersion`）与文件摘要。重复执行未变更时无需写入。显式传入 `$APP` 时应用根固定在该目录，不会把上级非前端目录的 `package.json` 当作目标应用；含 `.claude` 等点开头的工具目录或 `.zip` 归档的新目录仍视为 `empty`。遇到冲突或校验失败时保留现场，报告 `target`、`resolvedApplication`、差异和修复建议（`remediation`），转入只读检查。初始化失败时检查回滚信息，保留提示的恢复目录。
 
 ## 应用接入

@@ -6,7 +6,13 @@ import { parseArgs } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { planInstructions } from "./configure-agent.mjs";
 import { planConnect, applyConnect } from "./connect-app.mjs";
-import { defaultAssets, validateAssets, differences } from "./validate-assets.mjs";
+import {
+  defaultAssets,
+  validateAssets,
+  differences,
+  managedFiles,
+  mutableAssets,
+} from "./validate-assets.mjs";
 import { readObject, exists, within } from "./design-system.mjs";
 
 function applyPlan(root, target, record, changes) {
@@ -15,12 +21,12 @@ function applyPlan(root, target, record, changes) {
   const undo = [];
   try {
     if (record) {
-      for (const key of Object.keys(record.files)) {
+      for (const key of [...new Set([...Object.keys(record.files), ...mutableAssets])]) {
         const file = path.join(stage, key);
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.copyFileSync(path.join(defaultAssets, key), file, fs.constants.COPYFILE_EXCL);
       }
-      if (differences(record.files, validateAssets(stage).files).length)
+      if (differences(record.files, managedFiles(validateAssets(stage).files)).length)
         throw Error("Staged asset mismatch");
       fs.writeFileSync(path.join(stage, "project.json"), JSON.stringify(record, null, 2) + "\n", {
         flag: "wx",
@@ -101,12 +107,13 @@ export function init(root, agent = "both", apply = false, withApp = false) {
       return { status: "conflict", reason: "Existing or unmanaged design system" };
     const baseline = readObject(record);
     const current = validateAssets(target);
-    const changed = differences(baseline.files, current.files);
+    const baselineManaged = managedFiles(baseline.files);
+    const changed = differences(baselineManaged, managedFiles(current.files));
     if (
       changed.length ||
       baseline.source?.name !== source.name ||
       baseline.source.version !== source.version ||
-      differences(baseline.files, source.files).length
+      differences(baselineManaged, managedFiles(source.files)).length
     )
       return {
         status: "conflict",
@@ -125,7 +132,7 @@ export function init(root, agent = "both", apply = false, withApp = false) {
           version: source.version,
           designKitVersion: source.designKitVersion,
         },
-        files: source.files,
+        files: managedFiles(source.files),
         application: ".",
         theme: null,
         components: {},

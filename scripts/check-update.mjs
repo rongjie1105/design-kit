@@ -276,9 +276,17 @@ function checkUpdate(target, explicitCandidate) {
     return currentOnly(application, root, source, local, files, "candidate_identity_mismatch", candidateInfo);
   }
 
-  const keys = [...new Set([...Object.keys(baseline), ...Object.keys(files), ...Object.keys(candidate.files)])].sort();
+  // New baselines omit mutable project overrides; use the candidate template as their implicit baseline.
+  const comparisonBaseline = { ...baseline };
+  const templateOverrides = inventory(defaultAssets)["overrides/project.md"];
+  for (const key of ["overrides/project.md"]) {
+    if (!Object.hasOwn(comparisonBaseline, key) && templateOverrides)
+      comparisonBaseline[key] = templateOverrides;
+  }
+
+  const keys = [...new Set([...Object.keys(comparisonBaseline), ...Object.keys(files), ...Object.keys(candidate.files)])].sort();
   const compared = keys.map((key) => {
-    const b = baseline[key];
+    const b = comparisonBaseline[key];
     const l = files[key];
     const c = candidate.files[key];
     return {
@@ -313,12 +321,12 @@ function checkUpdate(target, explicitCandidate) {
       algorithm: "baseline-local-candidate-sha256",
       summary,
       files: compared,
-      localChanges: changes(baseline, files),
-      candidateChanges: changes(baseline, candidate.files),
+      localChanges: changes(comparisonBaseline, files),
+      candidateChanges: changes(comparisonBaseline, candidate.files),
     },
     conflicts: conflicts.map((file) => ({
       path: file.path,
-      reason: conflictReason(baseline[file.path], files[file.path], candidate.files[file.path]),
+      reason: conflictReason(comparisonBaseline[file.path], files[file.path], candidate.files[file.path]),
       affectedScope: scopeFor(file.path),
     })),
     manualReview,
