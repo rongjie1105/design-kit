@@ -3,7 +3,7 @@
   "name": "default",
   "displayName": "Design Kit · Default Design System",
   "version": "1.0.0",
-  "designKitVersion": null,
+  "designKitVersion": "1.0.0",
   "description": "通用工作区界面，提供浅色和深色主题及可离线运行的示例。",
   "source": {
     "type": "local",

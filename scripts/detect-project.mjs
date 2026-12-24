@@ -2,7 +2,7 @@
 import { readdirSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { discoverSystem, exists, readObject, stages, within } from "./design-system.mjs";
 import { has, markers, packageInfo, parents, projectScope } from "./project-scope.mjs";
 
@@ -148,7 +148,7 @@ function scan(root, skip) {
   return { candidates: [...candidates, ...standalone].sort(), truncated };
 }
 
-function detect(target, stage, system) {
+export function detect(target, stage = "design", system) {
   const real = realpathSync(target);
   const start = statSync(real).isDirectory() ? real : path.dirname(real);
   const dirs = parents(start);
@@ -176,14 +176,15 @@ function detect(target, stage, system) {
     const { candidates, truncated } = scan(start, explicit);
     if (truncated || candidates.length > 1)
       return { ...base, status: "ambiguous", candidates, truncated };
-    app = candidates[0] ?? anchor ?? start;
+    // Never let an unrelated parent marker (such as a non-app package.json) own an explicit target.
+    app = candidates[0] ?? start;
   }
   const scope = projectScope(parents(app), repo);
   const { isApp, ...stack } = inspect(app);
   const designSystem = discoverSystem(scope, stage, system);
   const status = isApp
     ? "application"
-    : readdirSync(app).every((f) => [".git", ".DS_Store"].includes(f))
+    : readdirSync(app).every((f) => f.startsWith(".") || f.endsWith(".zip"))
       ? "empty"
       : "unrecognized";
   return {
@@ -197,31 +198,33 @@ function detect(target, stage, system) {
 }
 
 const usage = `node detect-project.mjs [target] [--stage ${stages.join("|")}] [--system directory]`;
-try {
-  const { values, positionals } = parseArgs({
-    allowPositionals: true,
-    options: {
-      stage: { type: "string", default: "design" },
-      system: { type: "string" },
-      help: { type: "boolean", short: "h" },
-    },
-  });
-  if (values.help) {
-    console.log(usage);
-  } else {
-    if (!stages.includes(values.stage) || positionals.length > 1 || values.system === "") {
-      throw new Error(usage);
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    const { values, positionals } = parseArgs({
+      allowPositionals: true,
+      options: {
+        stage: { type: "string", default: "design" },
+        system: { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
+    });
+    if (values.help) {
+      console.log(usage);
+    } else {
+      if (!stages.includes(values.stage) || positionals.length > 1 || values.system === "") {
+        throw new Error(usage);
+      }
+      const result = detect(positionals[0] ?? ".", values.stage, values.system);
+      console.log(JSON.stringify(result, null, 2));
+      if (
+        result.designSystem?.status === "invalid" ||
+        ["ambiguous", "excluded"].includes(result.status)
+      ) {
+        process.exitCode = 2;
+      }
     }
-    const result = detect(positionals[0] ?? ".", values.stage, values.system);
-    console.log(JSON.stringify(result, null, 2));
-    if (
-      result.designSystem?.status === "invalid" ||
-      ["ambiguous", "excluded"].includes(result.status)
-    ) {
-      process.exitCode = 2;
-    }
+  } catch (error) {
+    console.log(JSON.stringify({ status: "error", error: error.message }));
+    process.exitCode = 1;
   }
-} catch (error) {
-  console.log(JSON.stringify({ status: "error", error: error.message }));
-  process.exitCode = 1;
 }

@@ -1,5 +1,6 @@
 ---
 name: design-kit
+version: 1.0.0
 description: >-
   Discover the target web app and its project design system, then select design
   assets and workflow steps for UI design, frontend implementation, visual or

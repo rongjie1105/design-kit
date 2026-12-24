@@ -44,8 +44,17 @@ export function validateAssets(directory, { runBundledValidator = true } = {}) {
     const info = discoverSystem([root], stage, root);
     if (info.status !== "resolved") throw new Error(info.error);
   }
-  const { name, version, assets, theme, validation, dependencies, componentLibrary, showcase } =
-    readObject(path.join(root, "manifest.json"));
+  const {
+    name,
+    version,
+    designKitVersion = null,
+    assets,
+    theme,
+    validation,
+    dependencies,
+    componentLibrary,
+    showcase,
+  } = readObject(path.join(root, "manifest.json"));
   const refs = [
     ...Object.values(assets),
     ...Object.values(validation ?? {}),
@@ -69,7 +78,7 @@ export function validateAssets(directory, { runBundledValidator = true } = {}) {
       stdio: "pipe",
     });
   }
-  return { name, version, files };
+  return { name, version, designKitVersion, files };
 }
 
 export function differences(before, after) {

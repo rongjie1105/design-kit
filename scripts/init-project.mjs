@@ -3,8 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { planInstructions } from "./configure-agent.mjs";
+import { planConnect, applyConnect } from "./connect-app.mjs";
 import { defaultAssets, validateAssets, differences } from "./validate-assets.mjs";
 import { readObject, exists, within } from "./design-system.mjs";
 
@@ -53,7 +54,7 @@ function applyPlan(root, target, record, changes) {
   }
   fs.rmSync(temp, { recursive: true, force: true });
 }
-function init(root, agent, apply) {
+export function init(root, agent = "both", apply = false, withApp = false) {
   const kit = fs.realpathSync(fileURLToPath(new URL("../", import.meta.url)));
   if (
     within(kit, root) ||
@@ -81,6 +82,14 @@ function init(root, agent, apply) {
     return {
       status: "conflict",
       reason: "Resolve the target application or inherited design system first",
+      target: root,
+      resolvedApplication: state.application ?? null,
+      remediation:
+        state.application && state.application !== root
+          ? `Target resolved to another directory (${state.application}); run inside the app root or pass the app subdirectory explicitly.`
+          : state.designSystem?.status === "invalid"
+            ? `Fix invalid design system at ${state.designSystem.root}: ${state.designSystem.error}`
+            : "Target inherits an upper-level design system; run Init at that system owner or pass --system explicitly.",
       discovery: state,
     };
   }
@@ -111,7 +120,11 @@ function init(root, agent, apply) {
     ? null
     : {
         schemaVersion: "1.0.0",
-        source: { name: source.name, version: source.version },
+        source: {
+          name: source.name,
+          version: source.version,
+          designKitVersion: source.designKitVersion,
+        },
         files: source.files,
         application: ".",
         theme: null,
@@ -119,7 +132,7 @@ function init(root, agent, apply) {
       };
   const pending = !!record || changes.length > 0;
   if (apply && pending) applyPlan(root, target, record, changes);
-  return {
+  const result = {
     status: !pending ? "unchanged" : apply ? "applied" : "preview",
     root,
     assets: prior ? "unchanged" : "create",
@@ -128,20 +141,42 @@ function init(root, agent, apply) {
     instructions: instructions.map(({ name, action }) => ({ name, action })),
     application: "not_verified",
   };
+  if (withApp) {
+    result.scaffold =
+      apply && (result.status === "applied" || result.status === "unchanged")
+        ? applyConnect(root)
+        : prior || apply
+          ? planConnect(root)
+          : {
+              status: "pending_init",
+              note: "Scaffold preview runs after Init creates design-system/project.json (apply first or run connect-app.mjs preview).",
+            };
+  }
+  return result;
 }
-try {
-  const { values, positionals } = parseArgs({
-    allowPositionals: true,
-    options: { agent: { type: "string", default: "both" }, apply: { type: "boolean" } },
-  });
-  if (positionals.length !== 1)
-    throw Error("Usage: node init-project.mjs TARGET [--agent codex|claude|both] [--apply]");
-  const root = fs.realpathSync(positionals[0]);
-  if (!fs.statSync(root).isDirectory()) throw Error("Expected a directory");
-  const result = init(root, values.agent, values.apply);
-  console.log(JSON.stringify(result, null, 2));
-  if (result.status === "conflict") process.exitCode = 2;
-} catch (e) {
-  console.log(JSON.stringify({ status: "error", error: e.message }));
-  process.exitCode = 1;
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    const { values, positionals } = parseArgs({
+      allowPositionals: true,
+      options: {
+        agent: { type: "string", default: "both" },
+        apply: { type: "boolean" },
+        "with-app": { type: "boolean" },
+      },
+    });
+    if (positionals.length !== 1)
+      throw Error(
+        "Usage: node init-project.mjs TARGET [--agent codex|claude|both] [--with-app] [--apply]",
+      );
+    const root = fs.realpathSync(positionals[0]);
+    if (!fs.statSync(root).isDirectory()) throw Error("Expected a directory");
+    const result = init(root, values.agent, values.apply, values["with-app"]);
+    console.log(JSON.stringify(result, null, 2));
+    if (result.status === "conflict" || result.scaffold?.status === "existing_project")
+      process.exitCode = 2;
+  } catch (e) {
+    console.log(JSON.stringify({ status: "error", error: e.message }));
+    process.exitCode = 1;
+  }
 }
