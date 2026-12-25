@@ -34,47 +34,35 @@ Design Kit 面向 Web UI 任务，不处理纯后端、基础设施或与界面�
 
 ## 安装
 
-Design Kit 支持两种安装方式：只想在 Codex 或 Claude Code 中直接使用 Skill，选「方式一」；需要阅读源码、修改开发或运行测试，选「方式二」。
+### 一键安装（推荐）
 
-### 方式一：单独下载 Skill 包（推荐，无需克隆源码）
-
-从 GitHub Release 下载打包好的 `design-kit.zip`（已包含 `SKILL.md`、`scripts/`、`references/`、`assets/` 等全部运行时文件，解压后即可用，无需 `npm install`）：
-
-- 命令行下载（无需登录，自动获取最新正式版）：
-
-  ```sh
-  curl -fL -o design-kit.zip https://github.com/rongjie1105/design-kit/releases/latest/download/design-kit.zip
-  ```
-
-- 浏览器下载：打开 [最新 Release 页面](https://github.com/rongjie1105/design-kit/releases/latest)，下载附件 `design-kit.zip`。
-- 使用 GitHub CLI 备选下载：`gh release download --repo rongjie1105/design-kit --pattern design-kit.zip`。
-
-下载后解压，把顶层的 `design-kit/` 目录整体复制到对应客户端的全局 skills 目录：
+在任意目录打开终端，选一条命令执行。需要 `sh`、`curl` 和 `unzip`。
 
 ```sh
-unzip design-kit.zip
+# Codex
+curl -fsSL https://raw.githubusercontent.com/rongjie1105/design-kit/main/install.sh | sh -s -- codex
 
-# Claude Code 全局 Skill（所有项目可用）
-mkdir -p ~/.claude/skills
-cp -R design-kit ~/.claude/skills/design-kit
+# Claude Code
+curl -fsSL https://raw.githubusercontent.com/rongjie1105/design-kit/main/install.sh | sh -s -- claude
 
-# Codex 全局 Skill（所有项目可用）
-mkdir -p ~/.agents/skills
-cp -R design-kit ~/.agents/skills/design-kit
+# 同时安装
+curl -fsSL https://raw.githubusercontent.com/rongjie1105/design-kit/main/install.sh | sh -s -- both
 ```
 
-安装后确认路径为下面这样的两层结构（不要多套一层 `design-kit/design-kit/`，也不要只复制 `SKILL.md` 单文件）：
+脚本默认安装最新正式版。可以在客户端参数后追加 `--version v1.0.0` 指定版本，或追加 `--dry-run` 预览下载地址和安装路径。下载与解压在临时目录完成，退出时自动清理，业务仓库里不会留下安装文件。已有同名 Skill 时，脚本会提示先备份并移走原目录。
 
-- Claude Code：`~/.claude/skills/design-kit/SKILL.md`
-- Codex：`~/.agents/skills/design-kit/SKILL.md`（Codex 官方用户级目录；部分版本也会读取 `~/.codex/skills/design-kit`）
+重新开启客户端会话，再在 Codex 中输入 `$design-kit`，或在 Claude Code 中输入 `/design-kit`。
 
-只需要其中一个客户端就只执行对应的 `cp` 命令。若只想在某个业务项目中启用，也可以改为复制到项目根目录的 `.claude/skills/design-kit` 或 `.agents/skills/design-kit`。
+### 手动安装
 
-安装完成后重启 Claude Code 或 Codex 会话使其重新扫描 Skill。之后可以直接按名称调用：Claude Code 中输入 `/design-kit` 或在任务中说明「使用 design-kit skill」；Codex 中输入 `/skills` 确认已识别，或输入 `$design-kit` 显式调用。未手动指定时，匹配 UI 设计、前端实现和评审的 `description` 也会触发自动加载。
+从 [最新 Release](https://github.com/rongjie1105/design-kit/releases/latest) 下载 `design-kit.zip` 到 Downloads 等项目外目录并解压。将完整的 `design-kit/` 放到对应的用户级 Skill 目录。安装后可在以下位置找到入口：
 
-此方式下，将 `KIT` 记为全局安装路径（`~/.claude/skills/design-kit` 或 `~/.agents/skills/design-kit` 的展开绝对路径，例如 `$HOME/.claude/skills/design-kit`），业务项目的绝对路径记为 `APP`。下文命令中的 `/path/to/design-kit` 和 `/path/to/app` 均需替换为对应实际路径。
+- Codex：`~/.agents/skills/design-kit/SKILL.md`
+- Claude Code：`~/.claude/skills/design-kit/SKILL.md`。设置了 `CLAUDE_CONFIG_DIR` 时，使用该目录下的 `skills/design-kit/SKILL.md`。
 
-### 方式二：从源码安装（适合修改开发）
+如需仅为单个项目启用，可将完整目录放到项目根目录下的 `.agents/skills/design-kit`（Codex）或 `.claude/skills/design-kit`（Claude Code）。
+
+下文的 `KIT` 指安装后的 Skill 目录，`APP` 指业务项目目录。请将命令中的 `/path/to/design-kit` 和 `/path/to/app` 替换为对应的绝对路径。
 
 ```sh
 git clone https://github.com/rongjie1105/design-kit.git
