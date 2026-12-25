@@ -4,7 +4,7 @@
 
 Design Kit 是一套本地 Skill 与命令行工具：它会先发现业务工程、现有主题和真实组件，再按任务选择设计、开发、评审或更新检查流程。你可以直接接入已有项目，也可以选用内置的默认设计系统。
 
-**当前版本：v1.0.0 · 许可：MIT · 运行环境：Node.js 20.19+（20 系列）或 22.12+**
+**当前版本：v1.0.1 · 许可：MIT · 运行环境：Node.js 20.19+（20 系列）或 22.12+**
 
 ![Design Kit 默认设计系统 Showcase](assets/design-systems/default/references/screenshots/01-patterns.png)
 
@@ -49,7 +49,7 @@ curl -fsSL https://raw.githubusercontent.com/rongjie1105/design-kit/main/install
 curl -fsSL https://raw.githubusercontent.com/rongjie1105/design-kit/main/install.sh | sh -s -- both
 ```
 
-脚本默认安装最新正式版。可以在客户端参数后追加 `--version v1.0.0` 指定版本，或追加 `--dry-run` 预览下载地址和安装路径。下载与解压在临时目录完成，退出时自动清理，业务仓库里不会留下安装文件。已有同名 Skill 时，脚本会提示先备份并移走原目录。
+脚本默认安装最新正式版。可以在客户端参数后追加 `--version v1.0.1` 指定版本，或追加 `--dry-run` 预览下载地址和安装路径。下载与解压在临时目录完成，退出时自动清理，业务仓库里不会留下安装文件。已有同名 Skill 时，脚本会提示先备份并移走原目录。
 
 重新开启客户端会话，再在 Codex 中输入 `$design-kit`，或在 Claude Code 中输入 `/design-kit`。
 
