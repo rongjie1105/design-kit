@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve, join, relative, dirname } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { readObject, discoverSystem, exists, within } from "./design-system.mjs";
 import {
   scanColors,
@@ -420,7 +420,7 @@ export async function runBrowserReview(args = process.argv.slice(2)) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   runBrowserReview()
     .then((result) => {
       console.log(result.output);

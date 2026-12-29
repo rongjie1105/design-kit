@@ -3,7 +3,7 @@
 install_design_kit() (
     set -eu
     fail() { printf '%s\n' "$*" >&2; exit 1; }
-    usage='用法：sh install.sh {codex|claude|both} [--version v1.0.0] [--dry-run]'
+    usage='用法：sh install.sh {codex|claude|both} --version vX.Y.Z (--sha256 HEX | --dry-run)'
 
     case ${1:-} in
         -h|--help) printf '%s\n' "$usage"; exit 0 ;;
@@ -11,7 +11,8 @@ install_design_kit() (
         *) fail "$usage" ;;
     esac
 
-    release='latest/download'
+    version=''
+    expected=''
     dry_run=false
     while [ "$#" -gt 0 ]; do
         case $1 in
@@ -25,11 +26,22 @@ install_design_kit() (
                 case $2 in
                     *[!a-zA-Z0-9._-]*) fail '版本标签包含不支持的字符。' ;;
                 esac
-                release="download/$2"
+                version=$2
+                shift 2 ;;
+            --sha256)
+                [ "$#" -ge 2 ] || fail "$usage"
+                expected=$2
                 shift 2 ;;
             *) fail "$usage" ;;
         esac
     done
+
+    [ -n "$version" ] || fail "请用 --version 指定发布版本。"
+    if ! "$dry_run"; then
+        [ "${#expected}" -eq 64 ] || fail "请用 --sha256 指定可信的 64 位十六进制摘要。"
+        case $expected in *[!a-fA-F0-9]*) fail "无效的 SHA-256 摘要。" ;; esac
+        expected=$(printf '%s' "$expected" | tr A-F a-f)
+    fi
 
     case ${HOME:-} in
         /*) ;;
@@ -40,7 +52,7 @@ install_design_kit() (
         claude) set -- "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/design-kit" ;;
         both) set -- "$HOME/.agents/skills/design-kit" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/design-kit" ;;
     esac
-    url="https://github.com/rongjie1105/design-kit/releases/$release/design-kit.zip"
+    url="https://github.com/rongjie1105/design-kit/releases/download/$version/design-kit.zip"
     for destination do
         case $destination in
             /*) ;;
@@ -53,7 +65,7 @@ install_design_kit() (
     printf '下载地址：%s\n' "$url"
     if "$dry_run"; then exit 0; fi
 
-    for dependency in curl unzip; do
+    for dependency in curl unzip node; do
         command -v "$dependency" >/dev/null 2>&1 || fail "缺少命令：$dependency"
     done
     temp_root=${TMPDIR:-/tmp}
@@ -63,7 +75,12 @@ install_design_kit() (
     trap 'if [ -n "$pending" ]; then rm -rf "$pending"; fi; rm -rf "$workdir"' 0
     trap 'exit 1' HUP INT TERM
 
-    curl -fsSL -o "$workdir/design-kit.zip" "$url"
+    curl -q -fsSL --proto '=https' --proto-redir '=https' -o "$workdir/design-kit.zip" "$url"
+    actual=$(node -e '
+        const bytes = require("node:fs").readFileSync(process.argv[1]);
+        console.log(require("node:crypto").createHash("sha256").update(bytes).digest("hex"));
+    ' "$workdir/design-kit.zip")
+    [ "$actual" = "$expected" ] || fail 'SHA-256 校验失败，已停止解压和安装。'
     unzip -q "$workdir/design-kit.zip" -d "$workdir"
     kit="$workdir/design-kit"
     [ -f "$kit/SKILL.md" ] && [ -d "$kit/scripts" ] &&

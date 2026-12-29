@@ -58,6 +58,8 @@ For Design delivery, compare the application's component sources with the design
 
 ## 4. Verify and report
 
+Browser review loads Playwright from the target project and writes screenshots and a report to the selected output directory. Use it only with trusted dependencies and authorized URLs and actions. For untrusted projects, use static checks or an isolated test environment. Keep evidence private and exclude credentials and sensitive data.
+
 Prefer Playwright for UI review and collect evidence from the actual application route. Do not treat a successful build, screenshot capture, or Showcase test as proof that the business page passed review.
 
 When moving from review to repair, first identify each defect, its evidence, and the smallest appropriate change. Recheck the original failures and affected paths after editing.

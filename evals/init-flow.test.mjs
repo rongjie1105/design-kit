@@ -112,3 +112,23 @@ test("scripts can be imported without running their CLI", async (t) => {
   const { app } = nonGitParent(t);
   assert.equal(detect(app, "init").application, fs.realpathSync(app));
 });
+
+test("CLI entry points work through a linked Skill directory", (t) => {
+  const { parent, app } = nonGitParent(t);
+  const linked = path.join(parent, "linked kit");
+  fs.symlinkSync(kit, linked, "junction");
+  function run(name, ...args) {
+    const r = spawnSync(process.execPath, [path.join(linked, "scripts", name + ".mjs"), ...args], {
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.ok(r.stdout.trim(), name + " silently exited");
+    return r.stdout;
+  }
+  assert.equal(JSON.parse(run("detect-project", app, "--stage", "init")).status, "empty");
+  assert.equal(JSON.parse(run("init-project", app)).status, "preview");
+  assert.equal(JSON.parse(run("init-project", app, "--apply")).status, "applied");
+  assert.equal(JSON.parse(run("connect-app", app)).status, "preview");
+  assert.ok(Array.isArray(JSON.parse(run("inspect-components", app)).components));
+  assert.match(run("browser-review", "--help"), /browser-review/);
+});

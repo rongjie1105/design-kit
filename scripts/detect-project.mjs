@@ -2,7 +2,7 @@
 import { readdirSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { discoverSystem, exists, readObject, stages, within } from "./design-system.mjs";
 import { has, markers, packageInfo, parents, projectScope } from "./project-scope.mjs";
 
@@ -198,7 +198,7 @@ export function detect(target, stage = "design", system) {
 }
 
 const usage = `node detect-project.mjs [target] [--stage ${stages.join("|")}] [--system directory]`;
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,

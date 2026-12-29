@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { defaultAssets, validateAssets, managedFiles, differences } from "./validate-assets.mjs";
 import { readObject } from "./design-system.mjs";
 
@@ -211,7 +211,7 @@ export function connect(root, apply = false) {
 export const planConnect = (root) => connect(root, false);
 export const applyConnect = (root) => connect(root, true);
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,

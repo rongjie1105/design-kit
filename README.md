@@ -4,7 +4,7 @@
 
 Design Kit 是一套本地 Skill 与命令行工具：它会先发现业务工程、现有主题和真实组件，再按任务选择设计、开发、评审或更新检查流程。你可以直接接入已有项目，也可以选用内置的默认设计系统。
 
-**当前版本：v1.0.1 · 许可：MIT · 运行环境：Node.js 20.19+（20 系列）或 22.12+**
+**当前版本：v1.0.2 · 许可：MIT · 运行环境：Node.js 20.19+（20 系列）或 22.12+**
 
 ![Design Kit 默认设计系统 Showcase](assets/design-systems/default/references/screenshots/01-patterns.png)
 
@@ -34,42 +34,46 @@ Design Kit 面向 Web UI 任务，不处理纯后端、基础设施或与界面�
 
 ## 安装
 
-### 一键安装（推荐）
+同一版本提供两个独立的 ZIP。按安装渠道选择一个，避免在已有项目中混用不同的设计资产基线。
 
-在任意目录打开终端，选一条命令执行。需要 `sh`、`curl` 和 `unzip`。
+| 文件 | 适用场景 | 包含内容 |
+| --- | --- | --- |
+| `design-kit.zip` | 本地安装 | Skill、完整设计资产、使用说明和安装脚本 |
+| `design-kit-v1.0.2-skill-hub.zip` | Skill Hub 等托管平台 | 相同的运行脚本、工作流和精简设计资产，省去安装脚本、README、测试及历史记录 |
 
-```sh
-# Codex
-curl -fsSL https://raw.githubusercontent.com/rongjie1105/design-kit/main/install.sh | sh -s -- codex
+两个包都以 `design-kit/SKILL.md` 为入口。上传平台前，按文件名核对 `SHA256SUMS` 中的摘要。托管平台负责安装和升级，运行包不会自行下载另一个 Skill 包。
 
-# Claude Code
-curl -fsSL https://raw.githubusercontent.com/rongjie1105/design-kit/main/install.sh | sh -s -- claude
+### 从已核验的发行包安装（推荐）
 
-# 同时安装
-curl -fsSL https://raw.githubusercontent.com/rongjie1105/design-kit/main/install.sh | sh -s -- both
-```
+1. 在 [Releases](https://github.com/rongjie1105/design-kit/releases) 选择明确的版本，将该版本的 `design-kit.zip` 下载到业务项目之外。
+2. 从可信发布记录获取该版本的 SHA-256。macOS 用 `shasum -a 256 design-kit.zip`，Linux 用 `sha256sum design-kit.zip`，PowerShell 用 `Get-FileHash design-kit.zip -Algorithm SHA256`。核对全部 64 位，缺少可信摘要或校验不符时停止安装。自行计算的摘要不能证明来源。
+3. 解压后将完整的 `design-kit/` 放入下面的目录。已有同名目录时先备份并移走，避免混合版本。
 
-脚本默认安装最新正式版。可以在客户端参数后追加 `--version v1.0.1` 指定版本，或追加 `--dry-run` 预览下载地址和安装路径。下载与解压在临时目录完成，退出时自动清理，业务仓库里不会留下安装文件。已有同名 Skill 时，脚本会提示先备份并移走原目录。
+- Codex 用户级目录为 `~/.agents/skills/design-kit`。
+- Claude Code 用户级目录为 `~/.claude/skills/design-kit`。设置了 `CLAUDE_CONFIG_DIR` 时使用该目录下的 `skills/design-kit`。
+- 只在单个项目启用时，可使用项目根目录下的 `.agents/skills/design-kit` 或 `.claude/skills/design-kit`。
 
-重新开启客户端会话，再在 Codex 中输入 `$design-kit`，或在 Claude Code 中输入 `/design-kit`。
+重新开启客户端会话，在 Codex 中输入 `$design-kit`，或在 Claude Code 中输入 `/design-kit`。
 
-### 手动安装
+### 可选的本地安装脚本
 
-从 [最新 Release](https://github.com/rongjie1105/design-kit/releases/latest) 下载 `design-kit.zip` 到 Downloads 等项目外目录并解压。将完整的 `design-kit/` 放到对应的用户级 Skill 目录。安装后可在以下位置找到入口：
-
-- Codex：`~/.agents/skills/design-kit/SKILL.md`
-- Claude Code：`~/.claude/skills/design-kit/SKILL.md`。设置了 `CLAUDE_CONFIG_DIR` 时，使用该目录下的 `skills/design-kit/SKILL.md`。
-
-如需仅为单个项目启用，可将完整目录放到项目根目录下的 `.agents/skills/design-kit`（Codex）或 `.claude/skills/design-kit`（Claude Code）。
-
-下文的 `KIT` 指安装后的 Skill 目录，`APP` 指业务项目目录。请将命令中的 `/path/to/design-kit` 和 `/path/to/app` 替换为对应的绝对路径。
+在已审阅的源码目录内运行本地 `install.sh`。脚本依赖 sh、curl、unzip 和 Node.js。设置 `TAG` 为选定的已发布标签（如 `v1.0.2`），`SHA256` 为该版本 ZIP 的可信摘要（不含算法前缀）。客户端参数可选 `codex`、`claude`、`both`。
 
 ```sh
-git clone https://github.com/rongjie1105/design-kit.git
-cd design-kit
+# 预览地址和路径，不下载也不写入
+sh ./install.sh codex --version "$TAG" --dry-run
+
+# 指定版本下载并校验，摘要匹配后才解压安装
+sh ./install.sh codex --version "$TAG" --sha256 "$SHA256"
 ```
 
-此方式下，将本仓库的绝对路径记为 `KIT`（即上面 `cd design-kit` 后的目录），业务项目的绝对路径记为 `APP`。源码方式默认通过绝对路径读取 `SKILL.md`（见下文快速开始）；如果也希望像方式一一样被客户端按 Skill 自动发现，可以把整个仓库目录复制或软链接到 `~/.claude/skills/design-kit` 或 `~/.agents/skills/design-kit`，软链接方式下 `KIT` 填写链接指向的仓库真实路径。
+请勿将远程脚本直接交给 Shell 执行。脚本只写入临时目录和选定的用户级 Skill 目录，拒绝覆盖已有安装。由平台分发的运行包无需执行安装脚本。
+
+### 从源码使用
+
+也可以检出经过审阅的版本，直接让 Agent 读取源码目录的 `SKILL.md`。如需自动发现，可在上述 Skill 目录建立指向源码目录的软链接。
+
+下文的 `KIT` 指安装后包含 `SKILL.md` 的目录，`APP` 指业务项目目录。请将命令中的 `/path/to/design-kit` 和 `/path/to/app` 换成相应的绝对路径。
 
 ## 快速开始：在现有项目中完成页面
 
@@ -189,6 +193,10 @@ node /path/to/design-kit/scripts/check-update.mjs /path/to/app \
 
 ## 工作方式与安全边界
 
+初始化会按所选客户端创建或更新项目的 `AGENTS.md`、`CLAUDE.md` 和 `design-system/`。可选脚手架还会写入项目源码、构建配置及依赖清单。先预览变更，再按授权应用。
+
+浏览器评审会从目标项目解析并运行 Playwright，访问指定页面及其加载的资源，并向指定目录写入截图与报告。仅在可信工程中使用，确认目标 URL 和交互得到授权。对未知工程先做静态评审，需动态验证时使用隔离环境。
+
 - **先发现，再执行**：Agent 先确认唯一业务应用和当前设计系统，不把示例资产当成项目事实。
 - **默认只读或预览**：发现、设计、评审和更新检查不写业务源码；初始化与脚手架需显式 `--apply`。
 - **沿用现有工程**：不因为默认包使用某个组件库，就要求已有项目迁移。
@@ -218,13 +226,9 @@ node evals/integration.mjs --offline
 git diff --check
 ```
 
-开发计划、验证记录和双客户端评估已独立保存：
+在干净的源码仓库根目录执行 `python3 tools/package-release.py`，使用 Python 3.9+、Git 和 Node.js 生成两个发行包及 `SHA256SUMS`。脚本按 Git 跟踪路径读取工作区，分别解压并验证资产、初始化、脚手架、项目发现和更新检查。通过后写入 `dist/`。只将制品上传到对应版本的 Release。
 
-- [验收口径与评估方法](evals/rubric.md)
-- [M1–M5 验证记录](docs/m1-m5-verification-20261223.md)
-- [双客户端试跑记录](docs/m5-client-trials-20261224.md)
-
-评估结果只代表对应提交、模型后端和运行环境中的证据，不应作为所有环境的统一效果承诺。
+[验收口径与评估方法](https://github.com/rongjie1105/design-kit/blob/main/evals/rubric.md) 说明各验证阶段的范围及限制。
 
 ## License
 
